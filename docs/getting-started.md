@@ -22,9 +22,10 @@ nav_order: 2
 
 ## Install
 
-From the PowerShell Gallery (this also installs MSGraphRequest):
+From the PowerShell Gallery:
 
 ```powershell
+Install-Module MSGraphRequest -Scope CurrentUser
 Install-Module MSGraphRestAPI -Scope CurrentUser
 Import-Module MSGraphRestAPI
 Get-Command -Module MSGraphRestAPI

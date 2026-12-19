@@ -26,7 +26,8 @@ Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and
 ## Install
 
 ```powershell
-Install-Module MSGraphRestAPI -Scope CurrentUser   # also installs MSGraphRequest
+Install-Module MSGraphRequest -Scope CurrentUser
+Install-Module MSGraphRestAPI -Scope CurrentUser
 Import-Module MSGraphRestAPI
 ```
 
