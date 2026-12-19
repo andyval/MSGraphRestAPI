@@ -32,8 +32,10 @@ jobs:
       - name: Install dependencies
         shell: pwsh
         run: |
-          Set-PSResourceRepository -Name PSGallery -Trusted
-          Install-PSResource -Name MSGraphRequest -Version '[2.0.0,)' -Scope CurrentUser -TrustRepository
+          # Reading the repository list first creates PSResourceGet's settings on a fresh runner.
+          Get-PSResourceRepository | Format-Table Name, Uri, Trusted
+          Install-PSResource -Name MSGraphRequest -Version '[2.0.0,)' -Repository PSGallery -Scope CurrentUser -TrustRepository
+          Get-PSResource -Name MSGraphRequest | Format-Table Name, Version
 
       - name: Check the module imports
         shell: pwsh
