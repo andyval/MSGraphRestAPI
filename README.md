@@ -98,7 +98,8 @@ To add a command, drop a `Get-MSGR<Thing>.ps1` file in the right Public folder, 
 
 ## Releasing a new version
 
-1. Bump `ModuleVersion` in `MSGraphRestAPI/MSGraphRestAPI.psd1` and push.
+1. Bump `ModuleVersion` in `MSGraphRestAPI/MSGraphRestAPI.psd1`, add a section for it at the top of
+   `ReleaseNotes` in the same file (the PowerShell Gallery shows these), and push.
 2. Tag the commit with the same version and push the tag:
 
    ```powershell

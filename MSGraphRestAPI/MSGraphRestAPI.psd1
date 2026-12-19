@@ -28,7 +28,15 @@
             Tags         = @('MSGraph', 'Graph', 'REST', 'EntraID', 'AzureAD', 'Intune', 'Autopilot', 'PSEdition_Desktop', 'PSEdition_Core', 'Windows')
             ProjectUri   = 'https://github.com/andyval/MSGraphRestAPI'
             LicenseUri   = 'https://github.com/andyval/MSGraphRestAPI/blob/main/LICENSE'
-            ReleaseNotes = 'https://github.com/andyval/MSGraphRestAPI/releases'
+            ReleaseNotes = @'
+0.3.1
+- Fixed: commands returned one blank object when a lookup had no results (for example Get-MSGRAutopilotImportStatus with no import records).
+
+0.3.0
+- First Gallery release: Get-MSGRUser, Get-MSGRGroup, Get-MSGRGroupMember, Get-MSGREntraDevice, Get-MSGRIntuneDevice, Get-MSGRAutopilotDevice, Import-MSGRAutopilotDevice, Get-MSGRAutopilotImportStatus, Get-MSGRAutopilotProfileStatus.
+
+Full history: https://github.com/andyval/MSGraphRestAPI/releases
+'@
         }
     }
 }
