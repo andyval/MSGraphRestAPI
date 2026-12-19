@@ -48,19 +48,19 @@ filtered by Graph and the group tag is filtered locally after download.
 
 ## Examples
 
-### Example 1
+### Example 1: Find an Autopilot device by serial number
 
 ```powershell
 Get-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE'
 ```
 
-### Example 2
+### Example 2: List Autopilot devices with a group tag
 
 ```powershell
 Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
 ```
 
-### Example 3
+### Example 3: Count Autopilot devices per group tag
 
 ```powershell
 Get-MSGRAutopilotDevice | Group-Object groupTag | Select-Object Name, Count

@@ -22,10 +22,16 @@ function Get-MSGRAutopilotDevice {
         v1.0 (default) or Beta.
     .EXAMPLE
         Get-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE'
+
+        Find an Autopilot device by serial number.
     .EXAMPLE
         Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
+
+        List Autopilot devices with a group tag.
     .EXAMPLE
         Get-MSGRAutopilotDevice | Group-Object groupTag | Select-Object Name, Count
+
+        Count Autopilot devices per group tag.
     #>
     [CmdletBinding(DefaultParameterSetName = 'List')]
     param(

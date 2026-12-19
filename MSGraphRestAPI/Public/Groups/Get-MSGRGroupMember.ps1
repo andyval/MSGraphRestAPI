@@ -20,8 +20,12 @@ function Get-MSGRGroupMember {
         v1.0 (default) or Beta.
     .EXAMPLE
         Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
+
+        List only the devices in a group found by name.
     .EXAMPLE
         Get-MSGRGroupMember -GroupId 00000000-0000-0000-0000-000000000000 -Transitive
+
+        List all members, including members of nested groups.
     #>
     [CmdletBinding()]
     param(

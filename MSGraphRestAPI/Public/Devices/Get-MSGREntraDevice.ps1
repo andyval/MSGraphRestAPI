@@ -29,10 +29,16 @@ function Get-MSGREntraDevice {
         v1.0 (default) or Beta.
     .EXAMPLE
         Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
+
+        Get an Entra device by its exact name.
     .EXAMPLE
         Get-MSGREntraDevice -DeviceId (Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345').azureADDeviceId
+
+        Get the Entra device that matches an Intune device.
     .EXAMPLE
         Get-MSGREntraDevice -OperatingSystem Windows -Filter "accountEnabled eq false"
+
+        List disabled Windows devices.
     #>
     [CmdletBinding(DefaultParameterSetName = 'List')]
     param(

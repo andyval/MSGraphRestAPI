@@ -24,12 +24,20 @@ function Get-MSGRGroup {
         v1.0 (default) or Beta.
     .EXAMPLE
         Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'
+
+        Get a group by its exact name.
     .EXAMPLE
         Get-MSGRGroup -DisplayName 'SG-Intune-*' -Property id,displayName,membershipRule
+
+        List groups whose names start with a prefix.
     .EXAMPLE
         Get-MSGRGroup -Search 'autopilot'
+
+        Find groups whose names contain a word.
     .EXAMPLE
         Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember
+
+        List the members of a group found by name.
     #>
     [CmdletBinding(DefaultParameterSetName = 'List')]
     param(

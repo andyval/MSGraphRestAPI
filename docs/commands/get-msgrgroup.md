@@ -47,25 +47,25 @@ Requires the GroupMember.Read.All or Group.Read.All permission.
 
 ## Examples
 
-### Example 1
+### Example 1: Get a group by its exact name
 
 ```powershell
 Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'
 ```
 
-### Example 2
+### Example 2: List groups whose names start with a prefix
 
 ```powershell
 Get-MSGRGroup -DisplayName 'SG-Intune-*' -Property id,displayName,membershipRule
 ```
 
-### Example 3
+### Example 3: Find groups whose names contain a word
 
 ```powershell
 Get-MSGRGroup -Search 'autopilot'
 ```
 
-### Example 4
+### Example 4: List the members of a group found by name
 
 ```powershell
 Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember

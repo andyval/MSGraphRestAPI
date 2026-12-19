@@ -23,12 +23,20 @@ function Get-MSGRUser {
         v1.0 (default) or Beta.
     .EXAMPLE
         Get-MSGRUser -UserId jane.doe@contoso.com
+
+        Get a user by user principal name.
     .EXAMPLE
         Get-MSGRUser -Search 'jane' -Property id,displayName,userPrincipalName
+
+        Search users by name, mail or UPN.
     .EXAMPLE
         Get-MSGRUser -Filter "endsWith(mail,'@contoso.com')" -AdvancedQuery
+
+        List users whose mail ends with a domain.
     .EXAMPLE
         Get-MSGRUser -Filter "accountEnabled eq false" -Top 50
+
+        List up to 50 disabled accounts.
     #>
     [CmdletBinding(DefaultParameterSetName = 'List')]
     param(

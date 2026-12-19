@@ -46,25 +46,25 @@ Requires the User.Read.All permission (or Directory.Read.All).
 
 ## Examples
 
-### Example 1
+### Example 1: Get a user by user principal name
 
 ```powershell
 Get-MSGRUser -UserId jane.doe@contoso.com
 ```
 
-### Example 2
+### Example 2: Search users by name, mail or UPN
 
 ```powershell
 Get-MSGRUser -Search 'jane' -Property id,displayName,userPrincipalName
 ```
 
-### Example 3
+### Example 3: List users whose mail ends with a domain
 
 ```powershell
 Get-MSGRUser -Filter "endsWith(mail,'@contoso.com')" -AdvancedQuery
 ```
 
-### Example 4
+### Example 4: List up to 50 disabled accounts
 
 ```powershell
 Get-MSGRUser -Filter "accountEnabled eq false" -Top 50

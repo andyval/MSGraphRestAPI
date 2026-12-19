@@ -44,13 +44,13 @@ Requires the GroupMember.Read.All permission, plus User/Device read permissions 
 
 ## Examples
 
-### Example 1
+### Example 1: List only the devices in a group found by name
 
 ```powershell
 Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
 ```
 
-### Example 2
+### Example 2: List all members, including members of nested groups
 
 ```powershell
 Get-MSGRGroupMember -GroupId 00000000-0000-0000-0000-000000000000 -Transitive

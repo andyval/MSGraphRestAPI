@@ -102,12 +102,16 @@ foreach ($Command in $Commands) {
         foreach ($Example in $Examples) {
             $Code = ($Example.code | Out-String).Trim()
             $Remarks = (($Example.remarks | ForEach-Object { $_.Text }) -join "`n").Trim()
-            $Lines.Add("### Example $Number")
+            # The first line under the code in .EXAMPLE is a short title; any further lines are notes.
+            $RemarkLines = @($Remarks -split '\r?\n' | Where-Object { $_.Trim() })
+            $Title = if ($RemarkLines.Count -gt 0) { $RemarkLines[0].Trim().TrimEnd('.') } else { $null }
+            $Heading = if ($Title) { "Example ${Number}: $Title" } else { "Example $Number" }
+            $Lines.Add("### $Heading")
             $Lines.Add('')
             $Lines.Add('```powershell')
             $Lines.Add($Code)
             $Lines.Add('```')
-            if ($Remarks) { $Lines.Add(''); $Lines.Add($Remarks) }
+            if ($RemarkLines.Count -gt 1) { $Lines.Add(''); $Lines.Add((($RemarkLines | Select-Object -Skip 1) -join "`n").Trim()) }
             $Lines.Add('')
             $Number++
         }

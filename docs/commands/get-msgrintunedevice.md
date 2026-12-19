@@ -51,25 +51,25 @@ that user's devices on that platform.
 
 ## Examples
 
-### Example 1
+### Example 1: Get an Intune device by its exact name
 
 ```powershell
 Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345'
 ```
 
-### Example 2
+### Example 2: Find an Intune device by serial number
 
 ```powershell
 Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
 ```
 
-### Example 3
+### Example 3: List a user's Windows devices
 
 ```powershell
 Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
 ```
 
-### Example 4
+### Example 4: List noncompliant devices with only a few properties
 
 ```powershell
 Get-MSGRIntuneDevice -Filter "complianceState eq 'noncompliant'" -Property deviceName,userPrincipalName,lastSyncDateTime

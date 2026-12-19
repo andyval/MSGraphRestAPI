@@ -29,12 +29,20 @@ function Get-MSGRIntuneDevice {
         v1.0 (default) or Beta. Beta returns extra properties such as hardware details.
     .EXAMPLE
         Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345'
+
+        Get an Intune device by its exact name.
     .EXAMPLE
         Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
+
+        Find an Intune device by serial number.
     .EXAMPLE
         Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
+
+        List a user's Windows devices.
     .EXAMPLE
         Get-MSGRIntuneDevice -Filter "complianceState eq 'noncompliant'" -Property deviceName,userPrincipalName,lastSyncDateTime
+
+        List noncompliant devices with only a few properties.
     #>
     [CmdletBinding(DefaultParameterSetName = 'List')]
     param(

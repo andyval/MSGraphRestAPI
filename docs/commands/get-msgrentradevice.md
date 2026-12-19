@@ -53,19 +53,19 @@ device ID that Intune shows as "Azure AD Device ID".
 
 ## Examples
 
-### Example 1
+### Example 1: Get an Entra device by its exact name
 
 ```powershell
 Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
 ```
 
-### Example 2
+### Example 2: Get the Entra device that matches an Intune device
 
 ```powershell
 Get-MSGREntraDevice -DeviceId (Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345').azureADDeviceId
 ```
 
-### Example 3
+### Example 3: List disabled Windows devices
 
 ```powershell
 Get-MSGREntraDevice -OperatingSystem Windows -Filter "accountEnabled eq false"
