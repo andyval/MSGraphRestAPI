@@ -25,7 +25,10 @@
     AliasesToExport      = @()
     PrivateData          = @{
         PSData = @{
-            Tags = @('MSGraph', 'Graph', 'REST', 'EntraID', 'AzureAD', 'Intune', 'Autopilot')
+            Tags         = @('MSGraph', 'Graph', 'REST', 'EntraID', 'AzureAD', 'Intune', 'Autopilot', 'PSEdition_Desktop', 'PSEdition_Core', 'Windows')
+            ProjectUri   = 'https://github.com/andyval/MSGraphRestAPI'
+            LicenseUri   = 'https://github.com/andyval/MSGraphRestAPI/blob/main/LICENSE'
+            ReleaseNotes = 'https://github.com/andyval/MSGraphRestAPI/releases'
         }
     }
 }

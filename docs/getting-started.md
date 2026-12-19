@@ -22,21 +22,20 @@ nav_order: 2
 
 ## Install
 
+From the PowerShell Gallery (this also installs MSGraphRequest):
+
 ```powershell
-Install-Module MSGraphRequest -Scope CurrentUser
+Install-Module MSGraphRestAPI -Scope CurrentUser
+Import-Module MSGraphRestAPI
+Get-Command -Module MSGraphRestAPI
 ```
 
-Download or clone this repository, then copy the `MSGraphRestAPI` folder into one of your module folders:
+To use a copy from GitHub instead, copy the `MSGraphRestAPI` folder from the repository into one of your module folders:
 
 | PowerShell | Folder |
 | --- | --- |
 | PowerShell 7 | `$HOME\Documents\PowerShell\Modules\MSGraphRestAPI` |
 | Windows PowerShell 5.1 | `$HOME\Documents\WindowsPowerShell\Modules\MSGraphRestAPI` |
-
-```powershell
-Import-Module MSGraphRestAPI
-Get-Command -Module MSGraphRestAPI
-```
 
 ## Sign in
 

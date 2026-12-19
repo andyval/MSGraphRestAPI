@@ -26,10 +26,7 @@ Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and
 ## Install
 
 ```powershell
-Install-Module MSGraphRequest -Scope CurrentUser          # version 2.0.0 or later
-# Copy the MSGraphRestAPI folder into a folder on $env:PSModulePath, for example:
-#   $HOME\Documents\PowerShell\Modules\MSGraphRestAPI      (PowerShell 7)
-#   $HOME\Documents\WindowsPowerShell\Modules\MSGraphRestAPI (Windows PowerShell 5.1)
+Install-Module MSGraphRestAPI -Scope CurrentUser   # also installs MSGraphRequest
 Import-Module MSGraphRestAPI
 ```
 
@@ -97,3 +94,16 @@ tools/Build-Docs.ps1  regenerates docs/commands from each command's help
 To add a command, drop a `Get-MSGR<Thing>.ps1` file in the right Public folder, call
 `Invoke-MSGRGetRequest`, add its name to `FunctionsToExport` in the .psd1, and run
 `./tools/Build-Docs.ps1`.
+
+## Releasing a new version
+
+1. Bump `ModuleVersion` in `MSGraphRestAPI/MSGraphRestAPI.psd1` and push.
+2. Tag the commit with the same version and push the tag:
+
+   ```powershell
+   git tag v0.3.0
+   git push origin v0.3.0
+   ```
+
+The **Publish to PowerShell Gallery** workflow checks the tag matches the manifest, publishes the module
+with the `PSGALLERY_API_KEY` repository secret, and creates a GitHub release.

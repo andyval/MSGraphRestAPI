@@ -1,0 +1,58 @@
+name: Publish to PowerShell Gallery
+
+# Runs when you push a version tag, e.g.:  git tag v0.3.0; git push origin v0.3.0
+# The tag must match ModuleVersion in MSGraphRestAPI/MSGraphRestAPI.psd1.
+# Needs a repository secret named PSGALLERY_API_KEY.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create the GitHub release
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the module version
+        shell: pwsh
+        run: |
+          $Manifest = Import-PowerShellDataFile -Path ./MSGraphRestAPI/MSGraphRestAPI.psd1
+          $Version = $Manifest.ModuleVersion
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$Version") {
+            throw "Tag '$env:GITHUB_REF_NAME' does not match ModuleVersion '$Version' in the manifest."
+          }
+          Test-ModuleManifest -Path ./MSGraphRestAPI/MSGraphRestAPI.psd1 -ErrorAction SilentlyContinue | Out-Null
+          "VERSION=$Version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          Set-PSResourceRepository -Name PSGallery -Trusted
+          Install-PSResource -Name MSGraphRequest -Version '[2.0.0,)' -Scope CurrentUser -TrustRepository
+
+      - name: Check the module imports
+        shell: pwsh
+        run: |
+          Import-Module ./MSGraphRestAPI/MSGraphRestAPI.psd1 -Force -ErrorAction Stop
+          (Get-Command -Module MSGraphRestAPI).Name
+
+      - name: Publish to the PowerShell Gallery
+        shell: pwsh
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: |
+          if (-not $env:PSGALLERY_API_KEY) { throw 'Add a repository secret named PSGALLERY_API_KEY first.' }
+          Publish-PSResource -Path ./MSGraphRestAPI -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY -Verbose
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME --title "MSGraphRestAPI $env:VERSION" --generate-notes
