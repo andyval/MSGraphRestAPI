@@ -1,2 +1,2 @@
 # MSGraphRestAPI
-A powershell module based on MS Graph Rest APIs with MSGraphRequest as a dependency module
+A powershell Module for MS Graph Rest API using MSGraphRequest as a required module
