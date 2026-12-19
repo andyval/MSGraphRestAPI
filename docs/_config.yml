@@ -1,0 +1,31 @@
+title: MSGraphRestAPI
+description: Everyday Microsoft Graph lookups for Entra ID and Intune, without the Microsoft.Graph SDK.
+remote_theme: just-the-docs/just-the-docs
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+baseurl: "/MSGraphRestAPI"
+url: "https://andyval.github.io"
+
+color_scheme: dark
+search_enabled: true
+heading_anchors: true
+back_to_top: true
+back_to_top_text: "Back to top"
+
+aux_links:
+  "MSGraphRestAPI on GitHub": "https://github.com/andyval/MSGraphRestAPI"
+
+gh_edit_link: true
+gh_edit_link_text: "Edit this page on GitHub"
+gh_edit_repository: "https://github.com/andyval/MSGraphRestAPI"
+gh_edit_branch: "main"
+gh_edit_source: docs
+gh_edit_view_mode: "tree"
+
+footer_content: "MSGraphRestAPI is built on <a href=\"https://github.com/MSEndpointMgr/MSGraphRequest\">MSGraphRequest</a> by MSEndpointMgr."
+
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - vendor

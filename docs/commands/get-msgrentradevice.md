@@ -1,0 +1,72 @@
+---
+title: Get-MSGREntraDevice
+parent: Commands
+nav_order: 4
+---
+
+# Get-MSGREntraDevice
+{: .no_toc }
+
+Gets Entra ID (Azure AD) device objects. Replacement for Get-MgDevice.
+{: .fs-6 .fw-300 }
+
+<details open markdown="block">
+  <summary>
+    On this page
+  </summary>
+  {: .text-delta }
+1. TOC
+{:toc}
+</details>
+
+## Syntax
+
+```powershell
+Get-MSGREntraDevice [[-DisplayName] <string>] [-OperatingSystem <string>] [-Search <string>] [-Filter <string>] [-Property <string[]>] [-Top <int>] [-AdvancedQuery] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGREntraDevice -Id <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGREntraDevice -DeviceId <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /devices or GET /devices/{id} through MSGraphRequest.
+Requires the Device.Read.All permission.
+Note: Entra has two IDs per device. -Id is the directory object ID; -DeviceId is the
+device ID that Intune shows as "Azure AD Device ID".
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-Id` | String | Yes | By property name | `ObjectId` | Directory object ID. Accepts pipeline input by property name. |
+| `-DeviceId` | String | Yes |  | `AzureADDeviceId` | The device's deviceId (Intune's azureADDeviceId). |
+| `-DisplayName` | String | No |  | `Name`, `DeviceName` | Exact device name, or a name ending in '*' to match the start ('LAPTOP-*'). |
+| `-OperatingSystem` | String | No |  |  | e.g. Windows, iOS, Android, MacMDM. |
+| `-Search` | String | No |  |  | Finds devices whose name contains this text. |
+| `-Filter` | String | No |  |  | Raw OData filter, e.g. "accountEnabled eq false" or "trustType eq 'AzureAd'". |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select). |
+| `-Top` | Int32 | No |  |  | Return at most this many devices. |
+| `-AdvancedQuery` | Switch | No |  |  | Sends ConsistencyLevel: eventual with the filter (for endsWith, ne, not and similar). |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1
+
+```powershell
+Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
+```
+
+### Example 2
+
+```powershell
+Get-MSGREntraDevice -DeviceId (Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345').azureADDeviceId
+```
+
+### Example 3
+
+```powershell
+Get-MSGREntraDevice -OperatingSystem Windows -Filter "accountEnabled eq false"
+```

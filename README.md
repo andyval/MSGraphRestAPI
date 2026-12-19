@@ -1,2 +1,91 @@
 # MSGraphRestAPI
-A powershell Module for MS Graph Rest API using MSGraphRequest as a required module
+
+Everyday Microsoft Graph lookups for Entra ID and Intune, built on plain REST calls through
+[MSGraphRequest](https://github.com/MSEndpointMgr/MSGraphRequest). No Microsoft.Graph SDK, no
+assembly conflicts, nothing to keep in version sync.
+
+**Documentation:** https://andyval.github.io/MSGraphRestAPI/
+
+## Commands
+
+| Command | Replaces | Graph endpoint |
+| --- | --- | --- |
+| `Get-MSGRUser` | `Get-MgUser` | `/users` |
+| `Get-MSGRGroup` | `Get-MgGroup` | `/groups` |
+| `Get-MSGRGroupMember` | `Get-MgGroupMember` | `/groups/{id}/members` |
+| `Get-MSGREntraDevice` | `Get-MgDevice` | `/devices` |
+| `Get-MSGRIntuneDevice` | `Get-MgDeviceManagementManagedDevice` | `/deviceManagement/managedDevices` |
+| `Get-MSGRAutopilotDevice` | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `/deviceManagement/windowsAutopilotDeviceIdentities` |
+
+Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and `-Verbose`
+(shows the exact request URL). Run `Get-Help <command> -Examples` for more.
+
+## Install
+
+```powershell
+Install-Module MSGraphRequest -Scope CurrentUser          # version 2.0.0 or later
+# Copy the MSGraphRestAPI folder into a folder on $env:PSModulePath, for example:
+#   $HOME\Documents\PowerShell\Modules\MSGraphRestAPI      (PowerShell 7)
+#   $HOME\Documents\WindowsPowerShell\Modules\MSGraphRestAPI (Windows PowerShell 5.1)
+Import-Module MSGraphRestAPI
+```
+
+## Connect
+
+Sign in with MSGraphRequest, then use the MSGR commands:
+
+```powershell
+Connect-MSGraphRequest -TenantId contoso.onmicrosoft.com            # interactive
+Connect-MSGraphRequest -TenantId $tenant -ClientId $app -ClientSecret $secret   # app registration
+```
+
+See `Get-Help Connect-MSGraphRequest -Full` for device code, certificate and managed identity sign-in.
+
+## Examples
+
+```powershell
+Get-MSGRUser -UserId jane.doe@contoso.com
+Get-MSGRUser -Search 'jane' -Property id,displayName,userPrincipalName
+
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'
+Get-MSGRGroup -DisplayName 'SG-Intune-*'                 # starts with
+Get-MSGRGroup -Search 'autopilot'                          # name contains
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
+
+Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
+Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
+Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
+Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
+```
+
+## Permissions
+
+| Command | Minimum Graph permission |
+| --- | --- |
+| Users | `User.Read.All` |
+| Groups and members | `GroupMember.Read.All` |
+| Entra devices | `Device.Read.All` |
+| Intune devices | `DeviceManagementManagedDevices.Read.All` |
+| Autopilot devices | `DeviceManagementServiceConfig.Read.All` |
+
+## Notes
+
+- Results are paged automatically, so a query without `-Top` returns everything that matches.
+- `-Search`, and filters such as `endsWith`, `ne` or `not`, need Graph's "advanced query" mode.
+  The commands turn it on for `-Search`; add `-AdvancedQuery` when you write such a `-Filter` yourself.
+- Name parameters accept an exact name or a trailing `*` (starts with). Use `-Search` for "contains".
+- Failed lookups (for example a user that does not exist) show a warning from MSGraphRequest and return nothing.
+
+## Layout
+
+```
+MSGraphRestAPI/       the module (copy this folder to your Modules folder)
+  Private/            shared helpers (request builder, OData escaping)
+  Public/Users  Public/Groups  Public/Devices  Public/Intune
+docs/                 GitHub Pages site (just-the-docs)
+tools/Build-Docs.ps1  regenerates docs/commands from each command's help
+```
+
+To add a command, drop a `Get-MSGR<Thing>.ps1` file in the right Public folder, call
+`Invoke-MSGRGetRequest`, add its name to `FunctionsToExport` in the .psd1, and run
+`./tools/Build-Docs.ps1`.
