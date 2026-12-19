@@ -55,4 +55,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME --title "MSGraphRestAPI $env:VERSION" --generate-notes
+          gh release view $env:GITHUB_REF_NAME 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $env:GITHUB_REF_NAME --title "MSGraphRestAPI $env:VERSION" --generate-notes
+          }
+          else {
+            "Release $env:GITHUB_REF_NAME already exists."
+          }
