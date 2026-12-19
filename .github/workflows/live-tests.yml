@@ -1,0 +1,91 @@
+name: Live tests
+
+# Runs the read-only live Pester tests against your tenant.
+# Sign-in uses OpenID Connect (federated credentials): Entra ID trusts this workflow directly,
+# so no client secret or certificate is stored in GitHub.
+#
+# Setup (once):
+#   1. Entra app registration with these Microsoft Graph APPLICATION permissions (admin consent):
+#      User.Read.All, GroupMember.Read.All, Device.Read.All,
+#      DeviceManagementManagedDevices.Read.All, DeviceManagementServiceConfig.Read.All
+#   2. On the app: Certificates & secrets > Federated credentials > GitHub Actions:
+#      organization andyval, repository MSGraphRestAPI, entity type Environment, name live-tests
+#   3. In GitHub: Settings > Environments > New environment "live-tests", then add these
+#      environment secrets: AZURE_CLIENT_ID, AZURE_TENANT_ID, LIVE_USER_UPN, LIVE_USER_SEARCH,
+#      LIVE_GROUP_NAME, LIVE_GROUP_PREFIX, LIVE_ENTRA_DEVICE_NAME, LIVE_INTUNE_DEVICE_NAME,
+#      LIVE_SERIAL_NUMBER, LIVE_GROUP_TAG
+# Every tenant value is a secret so GitHub masks it in the logs, which are public on a public repo.
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '0 12 * * 1'   # Mondays 12:00 UTC
+
+permissions:
+  id-token: write   # lets the workflow request an OIDC token for Entra ID
+  contents: read
+
+jobs:
+  live:
+    name: Live read-only tests
+    runs-on: windows-latest
+    environment: live-tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pester and MSGraphRequest
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.5 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module -Name MSGraphRequest -MinimumVersion 2.0.0 -Scope CurrentUser -Force
+
+      - name: Sign in to Entra ID with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Run live tests
+        shell: pwsh
+        env:
+          LIVE_USER_UPN: ${{ secrets.LIVE_USER_UPN }}
+          LIVE_USER_SEARCH: ${{ secrets.LIVE_USER_SEARCH }}
+          LIVE_GROUP_NAME: ${{ secrets.LIVE_GROUP_NAME }}
+          LIVE_GROUP_PREFIX: ${{ secrets.LIVE_GROUP_PREFIX }}
+          LIVE_ENTRA_DEVICE_NAME: ${{ secrets.LIVE_ENTRA_DEVICE_NAME }}
+          LIVE_INTUNE_DEVICE_NAME: ${{ secrets.LIVE_INTUNE_DEVICE_NAME }}
+          LIVE_SERIAL_NUMBER: ${{ secrets.LIVE_SERIAL_NUMBER }}
+          LIVE_GROUP_TAG: ${{ secrets.LIVE_GROUP_TAG }}
+        run: |
+          # Graph token for the app, from the OIDC sign-in above. Never printed.
+          $Token = az account get-access-token --resource-type ms-graph --query accessToken -o tsv
+          if (-not $Token) { throw 'Could not get a Microsoft Graph token from the OIDC sign-in.' }
+          Write-Output "::add-mask::$Token"
+
+          # Build the settings file the live tests read. It only exists on this runner.
+          [ordered]@{
+              UserPrincipalName = $env:LIVE_USER_UPN
+              UserSearch        = $env:LIVE_USER_SEARCH
+              GroupName         = $env:LIVE_GROUP_NAME
+              GroupPrefix       = $env:LIVE_GROUP_PREFIX
+              EntraDeviceName   = $env:LIVE_ENTRA_DEVICE_NAME
+              IntuneDeviceName  = $env:LIVE_INTUNE_DEVICE_NAME
+              SerialNumber      = $env:LIVE_SERIAL_NUMBER
+              GroupTag          = $env:LIVE_GROUP_TAG
+          } | ConvertTo-Json | Set-Content -Path ./Tests/Live/Live.settings.local.json
+
+          Import-Module -Name MSGraphRequest -MinimumVersion 2.0.0
+          Connect-MSGraphRequest -AccessToken $Token | Out-Null
+
+          Import-Module -Name Pester -MinimumVersion 5.5
+          $Configuration = New-PesterConfiguration
+          $Configuration.Run.Path = './Tests/Live'
+          $Configuration.Run.Exit = $true
+          $Configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $Configuration
+
+      - name: Remove settings file
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Path ./Tests/Live/Live.settings.local.json -ErrorAction SilentlyContinue

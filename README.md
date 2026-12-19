@@ -117,6 +117,10 @@ Connect-MSGraphRequest
 
 No credentials are stored anywhere: the live tests use the connection you just made.
 
+The live tests can also run in GitHub Actions (**Live tests** workflow, started by hand) using an app
+registration with a federated credential, so no secret is stored in GitHub. Setup steps are at the
+top of `.github/workflows/live-tests.yml`.
+
 ## Releasing a new version
 
 1. Bump `ModuleVersion` in `MSGraphRestAPI/MSGraphRestAPI.psd1`, add a section for it at the top of
