@@ -1,0 +1,66 @@
+---
+title: Get-MSGRAutopilotImportStatus
+parent: Commands
+nav_order: 8
+---
+
+# Get-MSGRAutopilotImportStatus
+{: .no_toc }
+
+Gets the import status of Windows Autopilot devices uploaded with Import-MSGRAutopilotDevice.
+{: .fs-6 .fw-300 }
+
+<details open markdown="block">
+  <summary>
+    On this page
+  </summary>
+  {: .text-delta }
+1. TOC
+{:toc}
+</details>
+
+## Syntax
+
+```powershell
+Get-MSGRAutopilotImportStatus [[-SerialNumber] <string>] [-ImportStatus <string>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRAutopilotImportStatus -Id <string> [-ImportStatus <string>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /deviceManagement/importedWindowsAutopilotDeviceIdentities through MSGraphRequest and
+returns one status object per import record: SerialNumber, GroupTag, ImportStatus
+(unknown, pending, partial, complete or error), ErrorCode, ErrorName and Id.
+Import records stay until they are removed, so a serial number can have more than one.
+Once an import is complete the device shows up in Get-MSGRAutopilotDevice, usually within a few minutes.
+Requires the DeviceManagementServiceConfig.Read.All permission.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-SerialNumber` | String | No | Value, By property name | `Serial`, `Device Serial Number` | Serial number to check. '*' wildcards are allowed. Accepts pipeline input by property name. |
+| `-Id` | String | Yes | By property name |  | ID of the import record, as returned by Import-MSGRAutopilotDevice. |
+| `-ImportStatus` | String | No |  |  | Only return records with this status. Allowed values: `unknown`, `pending`, `partial`, `complete`, `error`. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Check the import status of one device
+
+```powershell
+Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
+```
+
+### Example 2: List every import that failed, with its error
+
+```powershell
+Get-MSGRAutopilotImportStatus -ImportStatus error
+```
+
+### Example 3: Check the status of every device in a hardware hash CSV
+
+```powershell
+Import-Csv .\hashes.csv | Get-MSGRAutopilotImportStatus
+```

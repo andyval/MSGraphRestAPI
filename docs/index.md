@@ -31,6 +31,8 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Get-MSGREntraDevice](commands/get-msgrentradevice) | `Get-MgDevice` | Entra ID device objects |
 | [Get-MSGRIntuneDevice](commands/get-msgrintunedevice) | `Get-MgDeviceManagementManagedDevice` | Intune managed devices |
 | [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |
+| [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
+| [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |
 
 ## Quick example
 
@@ -41,4 +43,5 @@ Connect-MSGraphRequest -TenantId contoso.onmicrosoft.com
 Get-MSGRUser -UserId jane.doe@contoso.com
 Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
 Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -Wait
 ```

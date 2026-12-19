@@ -16,6 +16,8 @@ assembly conflicts, nothing to keep in version sync.
 | `Get-MSGREntraDevice` | `Get-MgDevice` | `/devices` |
 | `Get-MSGRIntuneDevice` | `Get-MgDeviceManagementManagedDevice` | `/deviceManagement/managedDevices` |
 | `Get-MSGRAutopilotDevice` | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `/deviceManagement/windowsAutopilotDeviceIdentities` |
+| `Import-MSGRAutopilotDevice` | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` |
+| `Get-MSGRAutopilotImportStatus` | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `/deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 
 Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and `-Verbose`
 (shows the exact request URL). Run `Get-Help <command> -Examples` for more.
@@ -56,6 +58,9 @@ Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
 Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
 Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
 Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
+
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -Wait
+Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 ```
 
 ## Permissions
@@ -66,7 +71,8 @@ Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
 | Groups and members | `GroupMember.Read.All` |
 | Entra devices | `Device.Read.All` |
 | Intune devices | `DeviceManagementManagedDevices.Read.All` |
-| Autopilot devices | `DeviceManagementServiceConfig.Read.All` |
+| Autopilot devices and import status | `DeviceManagementServiceConfig.Read.All` |
+| Autopilot import | `DeviceManagementServiceConfig.ReadWrite.All` |
 
 ## Notes
 
