@@ -4,7 +4,7 @@ name: Tests
 # They never sign in or call Microsoft Graph, so no secrets are needed.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
