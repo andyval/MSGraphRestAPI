@@ -22,7 +22,7 @@ Imports a device into Windows Autopilot from its serial number and hardware hash
 ## Syntax
 
 ```powershell
-Import-MSGRAutopilotDevice [-SerialNumber] <string> [-HardwareHash] <string> [-GroupTag <string>] [-AssignedUserPrincipalName <string>] [-ProductKey <string>] [-Wait] [-TimeoutMinutes <int>] [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-MSGRAutopilotDevice [-SerialNumber] <string> [-HardwareHash] <string> [-GroupTag <string>] [-AssignedUserPrincipalName <string>] [-ProductKey <string>] [-Wait] [-WaitForProfile] [-TimeoutMinutes <int>] [-ProfileTimeoutMinutes <int>] [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## Description
@@ -45,7 +45,9 @@ Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
 | `-AssignedUserPrincipalName` | String | No | By property name | `Assigned User`, `AssignedUser` | Optional UPN of the user to assign to the device. |
 | `-ProductKey` | String | No | By property name | `Windows Product ID` | Optional Windows product key or product ID. |
 | `-Wait` | Switch | No |  |  | Keep checking every 30 seconds until every import is complete or has failed. |
-| `-TimeoutMinutes` | Int32 | No |  |  | How long -Wait keeps checking before giving up. Default 30. |
+| `-WaitForProfile` | Switch | No |  |  | After the import completes, also wait until each device has its Autopilot deployment profile assigned (for example by a dynamic group based on the group tag). Implies -Wait. Returns one combined object per device with both the import and the profile status. |
+| `-TimeoutMinutes` | Int32 | No |  |  | How long -Wait keeps checking for the import to finish. Default 30. |
+| `-ProfileTimeoutMinutes` | Int32 | No |  |  | How long -WaitForProfile keeps checking for the profile after the import finishes. Default 60. |
 | `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
 
 ## Examples
@@ -62,7 +64,13 @@ Import-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE' -HardwareHash $Hash -GroupTa
 Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -Wait
 ```
 
-### Example 3: Show what would be imported, with one group tag for all devices, without importing
+### Example 3: Import a device and wait until its group tag gets it an Autopilot profile
+
+```powershell
+Import-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE' -HardwareHash $Hash -GroupTag 'Kiosk' -WaitForProfile
+```
+
+### Example 4: Show what would be imported, with one group tag for all devices, without importing
 
 ```powershell
 Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Shared' -WhatIf

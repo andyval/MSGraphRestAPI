@@ -18,6 +18,7 @@ assembly conflicts, nothing to keep in version sync.
 | `Get-MSGRAutopilotDevice` | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `/deviceManagement/windowsAutopilotDeviceIdentities` |
 | `Import-MSGRAutopilotDevice` | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 | `Get-MSGRAutopilotImportStatus` | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `/deviceManagement/importedWindowsAutopilotDeviceIdentities` |
+| `Get-MSGRAutopilotProfileStatus` | (beta only) | `beta/deviceManagement/windowsAutopilotDeviceIdentities` |
 
 Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and `-Verbose`
 (shows the exact request URL). Run `Get-Help <command> -Examples` for more.
@@ -59,7 +60,8 @@ Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
 Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
 Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
 
-Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -Wait
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -WaitForProfile
+Get-MSGRAutopilotProfileStatus -SerialNumber 'PF3ABCDE' -Wait
 Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 ```
 

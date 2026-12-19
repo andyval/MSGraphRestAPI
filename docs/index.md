@@ -33,6 +33,7 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |
 | [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
 | [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |
+| [Get-MSGRAutopilotProfileStatus](commands/get-msgrautopilotprofilestatus) | (beta only, no v1.0 cmdlet) | Whether a deployment profile is assigned, with an option to wait |
 
 ## Quick example
 
@@ -43,5 +44,5 @@ Connect-MSGraphRequest -TenantId contoso.onmicrosoft.com
 Get-MSGRUser -UserId jane.doe@contoso.com
 Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
 Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
-Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -Wait
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -WaitForProfile
 ```

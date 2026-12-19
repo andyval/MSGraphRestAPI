@@ -17,7 +17,7 @@ $Module = Import-Module -Name $ModulePath -Force -PassThru -ErrorAction Stop
 $CommonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
 
 # Area of each command, used for ordering in the sidebar.
-$Order = @('Get-MSGRUser', 'Get-MSGRGroup', 'Get-MSGRGroupMember', 'Get-MSGREntraDevice', 'Get-MSGRIntuneDevice', 'Get-MSGRAutopilotDevice', 'Import-MSGRAutopilotDevice', 'Get-MSGRAutopilotImportStatus')
+$Order = @('Get-MSGRUser', 'Get-MSGRGroup', 'Get-MSGRGroupMember', 'Get-MSGREntraDevice', 'Get-MSGRIntuneDevice', 'Get-MSGRAutopilotDevice', 'Import-MSGRAutopilotDevice', 'Get-MSGRAutopilotImportStatus', 'Get-MSGRAutopilotProfileStatus')
 $Commands = $Module.ExportedFunctions.Values | Sort-Object -Property { $i = $Order.IndexOf($_.Name); if ($i -lt 0) { 999 } else { $i } }, Name
 
 function ConvertTo-MarkdownCell([string]$Text) {

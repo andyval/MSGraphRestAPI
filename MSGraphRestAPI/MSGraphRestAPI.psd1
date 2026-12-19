@@ -1,6 +1,6 @@
 @{
     RootModule           = 'MSGraphRestAPI.psm1'
-    ModuleVersion        = '0.2.0'
+    ModuleVersion        = '0.3.0'
     GUID                 = '72a86c1b-9094-49a6-8be1-ace8ac8baba6'
     Author               = 'Andy'
     Description          = 'Common Microsoft Graph commands (Entra users, groups, devices, Intune and Autopilot devices) built on plain REST calls through MSGraphRequest, without the Microsoft.Graph SDK.'
@@ -18,6 +18,7 @@
         'Get-MSGRAutopilotDevice'
         'Get-MSGRAutopilotImportStatus'
         'Import-MSGRAutopilotDevice'
+        'Get-MSGRAutopilotProfileStatus'
     )
     CmdletsToExport      = @()
     VariablesToExport    = @()
