@@ -72,6 +72,11 @@ function Invoke-MSGRGetRequest {
     try {
         Write-Verbose -Message "GET $APIVersion/$Uri"
         $Results = Invoke-MSGraphOperation -Get -Resource $Uri -APIVersion $APIVersion
+        # When a collection is empty, Invoke-MSGraphOperation returns the response wrapper itself
+        # ({ "@odata.context": ..., "value": [] }) as if it were a result. Drop it.
+        $Results = @($Results | Where-Object {
+                -not ($_.PSObject.Properties['@odata.context'] -and $_.PSObject.Properties['value'] -and @($_.value).Count -eq 0)
+            })
         if ($PSBoundParameters.ContainsKey('First')) {
             $Results | Select-Object -First $First
         }
