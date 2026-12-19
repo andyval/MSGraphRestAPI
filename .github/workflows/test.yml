@@ -1,0 +1,40 @@
+name: Tests
+
+# Runs the mocked Pester unit tests on Windows PowerShell 5.1 and PowerShell 7.
+# They never sign in or call Microsoft Graph, so no secrets are needed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Pester (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pester and MSGraphRequest
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.5 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module -Name MSGraphRequest -MinimumVersion 2.0.0 -Scope CurrentUser -Force
+
+      - name: Run unit tests
+        run: ./Tests/Invoke-MSGRTests.ps1 -CI
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.shell }}
+          path: Tests/testResults.xml

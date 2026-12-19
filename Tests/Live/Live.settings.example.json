@@ -1,0 +1,11 @@
+{
+    "_comment": "Copy to Live.settings.local.json (ignored by git) and fill in values from your tenant. No secrets go here.",
+    "UserPrincipalName": "jane.doe@contoso.com",
+    "UserSearch": "jane doe",
+    "GroupName": "All Users",
+    "GroupPrefix": "Autopilot",
+    "EntraDeviceName": "LAPTOP-12345",
+    "IntuneDeviceName": "LAPTOP-12345",
+    "SerialNumber": "PF3ABCDE",
+    "GroupTag": "UserDevice"
+}

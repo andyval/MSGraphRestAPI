@@ -1,5 +1,7 @@
 # MSGraphRestAPI
 
+[![Tests](https://github.com/andyval/MSGraphRestAPI/actions/workflows/test.yml/badge.svg)](https://github.com/andyval/MSGraphRestAPI/actions/workflows/test.yml)
+
 Everyday Microsoft Graph lookups for Entra ID and Intune, built on plain REST calls through
 [MSGraphRequest](https://github.com/MSEndpointMgr/MSGraphRequest). No Microsoft.Graph SDK, no
 assembly conflicts, nothing to keep in version sync.
@@ -95,6 +97,25 @@ tools/Build-Docs.ps1  regenerates docs/commands from each command's help
 To add a command, drop a `Get-MSGR<Thing>.ps1` file in the right Public folder, call
 `Invoke-MSGRGetRequest`, add its name to `FunctionsToExport` in the .psd1, and run
 `./tools/Build-Docs.ps1`.
+
+## Tests
+
+```powershell
+Install-Module Pester -MinimumVersion 5.5 -Scope CurrentUser -SkipPublisherCheck
+./Tests/Invoke-MSGRTests.ps1            # mocked unit tests: no sign-in, never calls Graph
+```
+
+The unit tests run on Windows PowerShell 5.1 and PowerShell 7 on every push.
+
+To also run read-only checks against your own tenant, copy `Tests/Live/Live.settings.example.json` to
+`Tests/Live/Live.settings.local.json` (git ignores it), fill in names from your tenant, then:
+
+```powershell
+Connect-MSGraphRequest
+./Tests/Invoke-MSGRTests.ps1 -Live
+```
+
+No credentials are stored anywhere: the live tests use the connection you just made.
 
 ## Releasing a new version
 
