@@ -17,6 +17,10 @@ param(
     [switch]$CI
 )
 
+if (-not (Get-Module -Name Pester -ListAvailable | Where-Object { $_.Version -ge [version]'5.5' })) {
+    throw "Pester 5.5 or later is not installed (Windows ships with the old Pester 3.4). Install it with:`n  Install-Module Pester -MinimumVersion 5.5 -Scope CurrentUser -Force -SkipPublisherCheck"
+}
+Get-Module -Name Pester | Where-Object { $_.Version -lt [version]'5.5' } | Remove-Module -Force
 Import-Module -Name Pester -MinimumVersion 5.5 -ErrorAction Stop
 
 $Configuration = New-PesterConfiguration
