@@ -1,7 +1,7 @@
 ---
 title: Remove-MSGREntraDevice
 parent: Commands
-nav_order: 7
+nav_order: 10
 ---
 
 # Remove-MSGREntraDevice

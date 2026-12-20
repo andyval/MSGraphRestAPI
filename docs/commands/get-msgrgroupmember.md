@@ -1,7 +1,7 @@
 ---
 title: Get-MSGRGroupMember
 parent: Commands
-nav_order: 3
+nav_order: 6
 ---
 
 # Get-MSGRGroupMember

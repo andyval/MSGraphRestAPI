@@ -11,6 +11,9 @@
     )
     FunctionsToExport    = @(
         'Get-MSGRUser'
+        'New-MSGRUser'
+        'Set-MSGRUser'
+        'Remove-MSGRUser'
         'Get-MSGRGroup'
         'Get-MSGRGroupMember'
         'Add-MSGRGroupMember'
@@ -35,6 +38,9 @@
             LicenseUri   = 'https://github.com/andyval/MSGraphRestAPI/blob/main/LICENSE'
             ReleaseNotes = @'
 0.4.0
+- New: New-MSGRUser creates users, one at a time or from a CSV. Generates a strong initial password when none is given (returned once in InitialPassword) and requires a change at first sign-in.
+- New: Set-MSGRUser updates user properties, blocks or allows sign-in, resets passwords and revokes sign-in sessions (-RevokeSessions) for offboarding. Supports -WhatIf.
+- New: Remove-MSGRUser deletes users by ID, UPN or pipeline. Asks for confirmation by default; deleted users can be restored in Entra for 30 days.
 - New: Add-MSGRGroupMember adds users, devices, groups or service principals to a group. Accepts pipeline input from the Get-MSGR* commands, supports -WhatIf, and reports members that are already in the group instead of failing.
 - New: Remove-MSGRGroupMember removes members from a group (the objects themselves are not deleted). Accepts pipeline input, supports -WhatIf and -Confirm, and reports members that were not in the group instead of failing.
 - New: Remove-MSGRAutopilotDevice deregisters devices from Windows Autopilot by serial number, ID or pipeline. Asks for confirmation by default; supports -WhatIf.

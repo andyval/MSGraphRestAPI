@@ -13,6 +13,9 @@ assembly conflicts, nothing to keep in version sync.
 | Command | Replaces | Graph endpoint |
 | --- | --- | --- |
 | `Get-MSGRUser` | `Get-MgUser` | `/users` |
+| `New-MSGRUser` | `New-MgUser` | `POST /users` |
+| `Set-MSGRUser` | `Update-MgUser`, `Revoke-MgUserSignInSession` | `PATCH /users/{id}` |
+| `Remove-MSGRUser` | `Remove-MgUser` | `DELETE /users/{id}` |
 | `Get-MSGRGroup` | `Get-MgGroup` | `/groups` |
 | `Get-MSGRGroupMember` | `Get-MgGroupMember` | `/groups/{id}/members` |
 | `Add-MSGRGroupMember` | `New-MgGroupMember` | `POST /groups/{id}/members/$ref` |
@@ -75,6 +78,7 @@ Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 | Command | Minimum Graph permission |
 | --- | --- |
 | Users | `User.Read.All` |
+| Creating, changing or deleting users | `User.ReadWrite.All` (plus `User-PasswordProfile.ReadWrite.All` to reset passwords, `User.RevokeSessions.All` to revoke sessions) |
 | Groups and members | `GroupMember.Read.All` |
 | Adding or removing group members | `GroupMember.ReadWrite.All` |
 | Entra devices | `Device.Read.All` |

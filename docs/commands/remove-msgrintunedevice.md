@@ -1,7 +1,7 @@
 ---
 title: Remove-MSGRIntuneDevice
 parent: Commands
-nav_order: 9
+nav_order: 12
 ---
 
 # Remove-MSGRIntuneDevice

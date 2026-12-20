@@ -1,7 +1,7 @@
 ---
 title: Get-MSGRGroup
 parent: Commands
-nav_order: 2
+nav_order: 5
 ---
 
 # Get-MSGRGroup

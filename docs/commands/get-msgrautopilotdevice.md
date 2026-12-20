@@ -1,7 +1,7 @@
 ---
 title: Get-MSGRAutopilotDevice
 parent: Commands
-nav_order: 10
+nav_order: 13
 ---
 
 # Get-MSGRAutopilotDevice

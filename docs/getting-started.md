@@ -60,6 +60,9 @@ Grant these Microsoft Graph permissions (delegated or application) to the accoun
 | Commands | Minimum permission |
 | --- | --- |
 | Get-MSGRUser | `User.Read.All` |
+| New-MSGRUser, Set-MSGRUser, Remove-MSGRUser | `User.ReadWrite.All` |
+| Set-MSGRUser -Password | `User-PasswordProfile.ReadWrite.All` (or a role such as User Administrator) |
+| Set-MSGRUser -RevokeSessions | `User.RevokeSessions.All` |
 | Get-MSGRGroup, Get-MSGRGroupMember | `GroupMember.Read.All` |
 | Add-MSGRGroupMember, Remove-MSGRGroupMember | `GroupMember.ReadWrite.All` |
 | Get-MSGREntraDevice | `Device.Read.All` |

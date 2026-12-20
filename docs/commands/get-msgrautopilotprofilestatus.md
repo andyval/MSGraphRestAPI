@@ -1,7 +1,7 @@
 ---
 title: Get-MSGRAutopilotProfileStatus
 parent: Commands
-nav_order: 13
+nav_order: 16
 ---
 
 # Get-MSGRAutopilotProfileStatus

@@ -1,7 +1,7 @@
 ---
 title: Remove-MSGRAutopilotDevice
 parent: Commands
-nav_order: 14
+nav_order: 17
 ---
 
 # Remove-MSGRAutopilotDevice

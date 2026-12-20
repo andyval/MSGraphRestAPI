@@ -26,6 +26,9 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | Command | Replaces | What it gets |
 | --- | --- | --- |
 | [Get-MSGRUser](commands/get-msgruser) | `Get-MgUser` | Entra ID users |
+| [New-MSGRUser](commands/new-msgruser) | `New-MgUser` | Creates users, with a generated password if you want one |
+| [Set-MSGRUser](commands/set-msgruser) | `Update-MgUser` | Updates users, blocks sign-in, resets passwords, revokes sessions |
+| [Remove-MSGRUser](commands/remove-msgruser) | `Remove-MgUser` | Deletes users (restorable for 30 days) |
 | [Get-MSGRGroup](commands/get-msgrgroup) | `Get-MgGroup` | Entra ID groups, by ID or name |
 | [Get-MSGRGroupMember](commands/get-msgrgroupmember) | `Get-MgGroupMember` | Members of a group |
 | [Add-MSGRGroupMember](commands/add-msgrgroupmember) | `New-MgGroupMember` | Adds users or devices to a group |
