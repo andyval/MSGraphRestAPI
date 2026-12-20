@@ -29,6 +29,7 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Get-MSGRGroup](commands/get-msgrgroup) | `Get-MgGroup` | Entra ID groups, by ID or name |
 | [Get-MSGRGroupMember](commands/get-msgrgroupmember) | `Get-MgGroupMember` | Members of a group |
 | [Add-MSGRGroupMember](commands/add-msgrgroupmember) | `New-MgGroupMember` | Adds users or devices to a group |
+| [Remove-MSGRGroupMember](commands/remove-msgrgroupmember) | `Remove-MgGroupMemberByRef` | Removes users or devices from a group |
 | [Get-MSGREntraDevice](commands/get-msgrentradevice) | `Get-MgDevice` | Entra ID device objects |
 | [Get-MSGRIntuneDevice](commands/get-msgrintunedevice) | `Get-MgDeviceManagementManagedDevice` | Intune managed devices |
 | [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |

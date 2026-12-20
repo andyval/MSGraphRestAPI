@@ -16,6 +16,7 @@ assembly conflicts, nothing to keep in version sync.
 | `Get-MSGRGroup` | `Get-MgGroup` | `/groups` |
 | `Get-MSGRGroupMember` | `Get-MgGroupMember` | `/groups/{id}/members` |
 | `Add-MSGRGroupMember` | `New-MgGroupMember` | `POST /groups/{id}/members/$ref` |
+| `Remove-MSGRGroupMember` | `Remove-MgGroupMemberByRef` | `DELETE /groups/{id}/members/{memberId}/$ref` |
 | `Get-MSGREntraDevice` | `Get-MgDevice` | `/devices` |
 | `Get-MSGRIntuneDevice` | `Get-MgDeviceManagementManagedDevice` | `/deviceManagement/managedDevices` |
 | `Get-MSGRAutopilotDevice` | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `/deviceManagement/windowsAutopilotDeviceIdentities` |
@@ -72,7 +73,7 @@ Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 | --- | --- |
 | Users | `User.Read.All` |
 | Groups and members | `GroupMember.Read.All` |
-| Adding group members | `GroupMember.ReadWrite.All` |
+| Adding or removing group members | `GroupMember.ReadWrite.All` |
 | Entra devices | `Device.Read.All` |
 | Intune devices | `DeviceManagementManagedDevices.Read.All` |
 | Autopilot devices and import status | `DeviceManagementServiceConfig.Read.All` |

@@ -139,3 +139,47 @@ Describe 'Add-MSGRGroupMember' {
         Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 1 -Exactly
     }
 }
+
+Describe 'Remove-MSGRGroupMember' {
+    BeforeEach {
+        Set-MSGRTestMocks
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Delete } -MockWith { }
+        Mock -ModuleName MSGraphRestAPI -CommandName Write-Error -MockWith { }
+    }
+
+    It 'deletes the membership reference' {
+        $Result = Remove-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -Confirm:$false
+        $Result.Status | Should -Be 'Removed'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter { $Delete -and $Resource -eq 'groups/g1/members/u1/$ref' }
+    }
+
+    It 'removes every member piped in from Get-MSGRGroupMember' {
+        @([PSCustomObject]@{ id = 'd1'; MemberType = 'device' }, [PSCustomObject]@{ id = 'd2'; MemberType = 'device' }) |
+            Remove-MSGRGroupMember -GroupId 'g1' -Confirm:$false | Out-Null
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 2 -Exactly -ParameterFilter { $Delete }
+    }
+
+    It 'sends nothing with -WhatIf' {
+        Remove-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -WhatIf
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 0 -Exactly -ParameterFilter { $Delete }
+    }
+
+    It 'reports a member that is not in the group as NotMember, not an error' {
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Delete } -MockWith {
+            throw "Request_ResourceNotFound: Resource 'u1' does not exist or one of its queried reference-property objects are not present."
+        }
+        $Result = Remove-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -Confirm:$false
+        $Result.Status | Should -Be 'NotMember'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 0 -Exactly
+    }
+
+    It 'reports other failures and carries on with the next member' {
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Delete -and $Resource -like '*/u1/*' } -MockWith {
+            throw 'Authorization_RequestDenied: Insufficient privileges to complete the operation.'
+        }
+        $Result = Remove-MSGRGroupMember -GroupId 'g1' -MemberId 'u1', 'u2' -Confirm:$false
+        $Result[0].Status | Should -Be 'Failed'
+        $Result[1].Status | Should -Be 'Removed'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 1 -Exactly
+    }
+}
