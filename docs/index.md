@@ -36,6 +36,7 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
 | [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |
 | [Get-MSGRAutopilotProfileStatus](commands/get-msgrautopilotprofilestatus) | (beta only, no v1.0 cmdlet) | Whether a deployment profile is assigned, with an option to wait |
+| [Remove-MSGRAutopilotDevice](commands/remove-msgrautopilotdevice) | `Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Deregisters devices from Autopilot |
 
 ## Quick example
 

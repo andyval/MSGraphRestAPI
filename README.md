@@ -23,6 +23,7 @@ assembly conflicts, nothing to keep in version sync.
 | `Import-MSGRAutopilotDevice` | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 | `Get-MSGRAutopilotImportStatus` | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `/deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 | `Get-MSGRAutopilotProfileStatus` | (beta only) | `beta/deviceManagement/windowsAutopilotDeviceIdentities` |
+| `Remove-MSGRAutopilotDevice` | `Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id}` |
 
 Every command takes `-Property` (`$select`), `-Top`, `-APIVersion v1.0|Beta` and `-Verbose`
 (shows the exact request URL). Run `Get-Help <command> -Examples` for more.
@@ -77,7 +78,7 @@ Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 | Entra devices | `Device.Read.All` |
 | Intune devices | `DeviceManagementManagedDevices.Read.All` |
 | Autopilot devices and import status | `DeviceManagementServiceConfig.Read.All` |
-| Autopilot import | `DeviceManagementServiceConfig.ReadWrite.All` |
+| Autopilot import and removal | `DeviceManagementServiceConfig.ReadWrite.All` |
 
 ## Notes
 

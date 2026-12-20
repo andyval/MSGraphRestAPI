@@ -65,7 +65,7 @@ Grant these Microsoft Graph permissions (delegated or application) to the accoun
 | Get-MSGREntraDevice | `Device.Read.All` |
 | Get-MSGRIntuneDevice | `DeviceManagementManagedDevices.Read.All` |
 | Get-MSGRAutopilotDevice, Get-MSGRAutopilotImportStatus, Get-MSGRAutopilotProfileStatus | `DeviceManagementServiceConfig.Read.All` |
-| Import-MSGRAutopilotDevice | `DeviceManagementServiceConfig.ReadWrite.All` |
+| Import-MSGRAutopilotDevice, Remove-MSGRAutopilotDevice | `DeviceManagementServiceConfig.ReadWrite.All` |
 
 ## Things that work the same everywhere
 

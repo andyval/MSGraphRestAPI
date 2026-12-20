@@ -148,3 +148,59 @@ Describe 'Import-MSGRAutopilotDevice (offline, no tenant)' {
         }
     }
 }
+
+Describe 'Remove-MSGRAutopilotDevice' {
+    BeforeEach {
+        Set-MSGRTestMocks -Response {
+            [PSCustomObject]@{ id = 'ap1'; serialNumber = 'PF3ABC1'; groupTag = 'Retired' }
+            [PSCustomObject]@{ id = 'ap2'; serialNumber = 'PF3ABC12'; groupTag = 'Retired' }
+        }
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Delete } -MockWith { }
+        Mock -ModuleName MSGraphRestAPI -CommandName Write-Error -MockWith { }
+    }
+
+    It 'asks for confirmation by default' {
+        (Get-Command Remove-MSGRAutopilotDevice).ScriptBlock.Attributes |
+            Where-Object { $_ -is [System.Management.Automation.CmdletBindingAttribute] } |
+            ForEach-Object { $_.ConfirmImpact } | Should -Be 'High'
+    }
+
+    It 'looks up the serial number and deletes only the exact match' {
+        $Result = Remove-MSGRAutopilotDevice -SerialNumber 'PF3ABC1' -Confirm:$false
+        $Result.Status | Should -Be 'Removed'
+        $Result.Id | Should -Be 'ap1'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter {
+            $Delete -and $Resource -eq 'deviceManagement/windowsAutopilotDeviceIdentities/ap1'
+        }
+    }
+
+    It 'deletes by ID for objects piped from Get-MSGRAutopilotDevice, without another lookup' {
+        [PSCustomObject]@{ id = 'ap2'; serialNumber = 'PF3ABC12' } | Remove-MSGRAutopilotDevice -Confirm:$false | Out-Null
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter { $Delete -and $Resource -like '*/ap2' }
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 0 -Exactly -ParameterFilter { $Get }
+    }
+
+    It 'reads serials from a CSV with the Get-WindowsAutopilotInfo column name' {
+        [PSCustomObject]@{ 'Device Serial Number' = 'PF3ABC1' } | Remove-MSGRAutopilotDevice -Confirm:$false | Out-Null
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter { $Delete -and $Resource -like '*/ap1' }
+    }
+
+    It 'sends nothing with -WhatIf' {
+        Remove-MSGRAutopilotDevice -SerialNumber 'PF3ABC1' -WhatIf
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 0 -Exactly -ParameterFilter { $Delete }
+    }
+
+    It 'reports a serial that is not in Autopilot as NotFound' {
+        $Result = Remove-MSGRAutopilotDevice -SerialNumber 'NOTHERE' -Confirm:$false -WarningAction SilentlyContinue
+        $Result.Status | Should -Be 'NotFound'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 0 -Exactly -ParameterFilter { $Delete }
+    }
+
+    It 'reports a failure with Graph''s reason' {
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Delete } -MockWith { throw 'BadRequest: The device is still in use.' }
+        $Result = Remove-MSGRAutopilotDevice -Id 'ap1' -Confirm:$false
+        $Result.Status | Should -Be 'Failed'
+        $Result.Error | Should -BeLike '*still in use*'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 1 -Exactly
+    }
+}
