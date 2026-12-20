@@ -45,6 +45,11 @@ foreach ($Command in $Commands) {
     $Lines.Add($Synopsis)
     $Lines.Add('{: .fs-6 .fw-300 }')
     $Lines.Add('')
+    $Aliases = @(Get-Alias -Definition $Command.Name -ErrorAction SilentlyContinue | Where-Object { $_.Source -eq $Module.Name } | ForEach-Object { $_.Name })
+    if ($Aliases.Count -gt 0) {
+        $Lines.Add(('Also available as {0}.' -f (($Aliases | ForEach-Object { "``$_``" }) -join ', ')))
+        $Lines.Add('')
+    }
     $Lines.Add('<details open markdown="block">')
     $Lines.Add('  <summary>')
     $Lines.Add('    On this page')

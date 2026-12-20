@@ -10,6 +10,7 @@ function Import-MSGRAutopilotDevice {
         Returns the import status of each device. Use -Wait to keep checking until every import is
         complete or has failed, or check later with Get-MSGRAutopilotImportStatus.
         Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
+        Also available as Add-MSGRAutopilotDevice, to pair with Get-MSGRAutopilotDevice and Remove-MSGRAutopilotDevice.
     .PARAMETER SerialNumber
         Serial number of the device.
     .PARAMETER HardwareHash
@@ -50,6 +51,7 @@ function Import-MSGRAutopilotDevice {
         Show what would be imported, with one group tag for all devices, without importing.
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
+    [Alias('Add-MSGRAutopilotDevice')]
     param(
         [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true)]
         [Alias('Serial', 'Device Serial Number')]

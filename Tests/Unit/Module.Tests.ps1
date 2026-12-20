@@ -14,8 +14,14 @@ Describe 'MSGraphRestAPI module' {
             'Get-MSGREntraDevice', 'Get-MSGRGroup', 'Get-MSGRGroupMember', 'Get-MSGRIntuneDevice',
             'Get-MSGRUser', 'Import-MSGRAutopilotDevice', 'Remove-MSGRAutopilotDevice', 'Remove-MSGRGroupMember'
         )
-        $Exported = (Get-Command -Module MSGraphRestAPI).Name | Sort-Object
+        $Exported = (Get-Command -Module MSGraphRestAPI -CommandType Function).Name | Sort-Object
         $Exported | Should -Be ($Expected | Sort-Object)
+    }
+
+    It 'exports Add-MSGRAutopilotDevice as an alias for Import-MSGRAutopilotDevice' {
+        $Alias = Get-Alias -Name Add-MSGRAutopilotDevice -ErrorAction Stop
+        $Alias.Definition | Should -Be 'Import-MSGRAutopilotDevice'
+        $Alias.Source | Should -Be 'MSGraphRestAPI'
     }
 
     It 'requires MSGraphRequest 2.0.0 or later' {
@@ -30,7 +36,7 @@ Describe 'MSGraphRestAPI module' {
     }
 }
 
-Describe 'Help for <_>' -ForEach @((Get-Command -Module MSGraphRestAPI).Name) {
+Describe 'Help for <_>' -ForEach @((Get-Command -Module MSGraphRestAPI -CommandType Function).Name) {
     BeforeAll {
         $Help = Get-Help -Name $_ -Full
     }

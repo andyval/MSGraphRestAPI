@@ -20,7 +20,7 @@ assembly conflicts, nothing to keep in version sync.
 | `Get-MSGREntraDevice` | `Get-MgDevice` | `/devices` |
 | `Get-MSGRIntuneDevice` | `Get-MgDeviceManagementManagedDevice` | `/deviceManagement/managedDevices` |
 | `Get-MSGRAutopilotDevice` | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `/deviceManagement/windowsAutopilotDeviceIdentities` |
-| `Import-MSGRAutopilotDevice` | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` |
+| `Import-MSGRAutopilotDevice` (alias `Add-MSGRAutopilotDevice`) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 | `Get-MSGRAutopilotImportStatus` | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | `/deviceManagement/importedWindowsAutopilotDeviceIdentities` |
 | `Get-MSGRAutopilotProfileStatus` | (beta only) | `beta/deviceManagement/windowsAutopilotDeviceIdentities` |
 | `Remove-MSGRAutopilotDevice` | `Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity` | `DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id}` |

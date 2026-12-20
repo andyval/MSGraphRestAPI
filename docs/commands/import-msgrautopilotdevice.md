@@ -10,6 +10,8 @@ nav_order: 9
 Imports a device into Windows Autopilot from its serial number and hardware hash.
 {: .fs-6 .fw-300 }
 
+Also available as `Add-MSGRAutopilotDevice`.
+
 <details open markdown="block">
   <summary>
     On this page
@@ -34,6 +36,7 @@ Accepts pipeline input from Import-Csv, so the CSV made by Get-WindowsAutopilotI
 Returns the import status of each device. Use -Wait to keep checking until every import is
 complete or has failed, or check later with Get-MSGRAutopilotImportStatus.
 Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
+Also available as Add-MSGRAutopilotDevice, to pair with Get-MSGRAutopilotDevice and Remove-MSGRAutopilotDevice.
 
 ## Parameters
 

@@ -33,7 +33,7 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Get-MSGREntraDevice](commands/get-msgrentradevice) | `Get-MgDevice` | Entra ID device objects |
 | [Get-MSGRIntuneDevice](commands/get-msgrintunedevice) | `Get-MgDeviceManagementManagedDevice` | Intune managed devices |
 | [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |
-| [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
+| [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) (alias `Add-MSGRAutopilotDevice`) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
 | [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |
 | [Get-MSGRAutopilotProfileStatus](commands/get-msgrautopilotprofilestatus) | (beta only, no v1.0 cmdlet) | Whether a deployment profile is assigned, with an option to wait |
 | [Remove-MSGRAutopilotDevice](commands/remove-msgrautopilotdevice) | `Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Deregisters devices from Autopilot |

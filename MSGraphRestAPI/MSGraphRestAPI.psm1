@@ -17,4 +17,4 @@ foreach ($FunctionFile in @($PrivateFunctions + $PublicFunctions)) {
     }
 }
 
-Export-ModuleMember -Function $PublicFunctions.BaseName
+Export-ModuleMember -Function $PublicFunctions.BaseName -Alias '*'
