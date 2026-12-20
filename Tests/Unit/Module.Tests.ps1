@@ -10,7 +10,7 @@ Describe 'MSGraphRestAPI module' {
 
     It 'exports the expected commands' {
         $Expected = @(
-            'Get-MSGRAutopilotDevice', 'Get-MSGRAutopilotImportStatus', 'Get-MSGRAutopilotProfileStatus',
+            'Add-MSGRGroupMember', 'Get-MSGRAutopilotDevice', 'Get-MSGRAutopilotImportStatus', 'Get-MSGRAutopilotProfileStatus',
             'Get-MSGREntraDevice', 'Get-MSGRGroup', 'Get-MSGRGroupMember', 'Get-MSGRIntuneDevice',
             'Get-MSGRUser', 'Import-MSGRAutopilotDevice'
         )

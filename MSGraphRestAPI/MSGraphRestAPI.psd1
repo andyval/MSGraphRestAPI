@@ -1,6 +1,6 @@
 @{
     RootModule           = 'MSGraphRestAPI.psm1'
-    ModuleVersion        = '0.3.1'
+    ModuleVersion        = '0.4.0'
     GUID                 = '72a86c1b-9094-49a6-8be1-ace8ac8baba6'
     Author               = 'Andy'
     Description          = 'Common Microsoft Graph commands (Entra users, groups, devices, Intune and Autopilot devices) built on plain REST calls through MSGraphRequest, without the Microsoft.Graph SDK.'
@@ -13,6 +13,7 @@
         'Get-MSGRUser'
         'Get-MSGRGroup'
         'Get-MSGRGroupMember'
+        'Add-MSGRGroupMember'
         'Get-MSGREntraDevice'
         'Get-MSGRIntuneDevice'
         'Get-MSGRAutopilotDevice'
@@ -29,6 +30,9 @@
             ProjectUri   = 'https://github.com/andyval/MSGraphRestAPI'
             LicenseUri   = 'https://github.com/andyval/MSGraphRestAPI/blob/main/LICENSE'
             ReleaseNotes = @'
+0.4.0
+- New: Add-MSGRGroupMember adds users, devices, groups or service principals to a group. Accepts pipeline input from the Get-MSGR* commands, supports -WhatIf, and reports members that are already in the group instead of failing.
+
 0.3.1
 - Fixed: commands returned one blank object when a lookup had no results (for example Get-MSGRAutopilotImportStatus with no import records).
 

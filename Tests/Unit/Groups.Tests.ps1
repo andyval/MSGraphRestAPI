@@ -84,3 +84,55 @@ Describe 'Get-MSGRGroupMember' {
         Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter { $Resource -eq 'groups/g2/members' }
     }
 }
+
+Describe 'Add-MSGRGroupMember' {
+    BeforeEach {
+        Set-MSGRTestMocks
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Post } -MockWith { }
+    }
+
+    It 'posts a directory object reference to members/$ref' {
+        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1'
+        $Result.Status | Should -Be 'Added'
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter {
+            $Post -and $Resource -eq 'groups/g1/members/$ref' -and
+            ($Body | ConvertFrom-Json).'@odata.id' -eq 'https://graph.microsoft.com/v1.0/directoryObjects/u1'
+        }
+    }
+
+    It 'adds every object piped in from a Get-MSGR command' {
+        @([PSCustomObject]@{ id = 'u1'; userPrincipalName = 'jane.doe@contoso.com' }, [PSCustomObject]@{ id = 'd1'; displayName = 'LAPTOP-1' }) |
+            Add-MSGRGroupMember -GroupId 'g1' | Out-Null
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 2 -Exactly -ParameterFilter { $Post }
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 1 -Exactly -ParameterFilter { $Post -and $Body -like '*directoryObjects/d1*' }
+    }
+
+    It 'accepts several IDs at once' {
+        (Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1', 'u2').MemberId | Should -Be @('u1', 'u2')
+    }
+
+    It 'sends nothing with -WhatIf' {
+        Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -WhatIf
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -Times 0 -Exactly -ParameterFilter { $Post }
+    }
+
+    It 'reports an existing member as AlreadyMember, not an error' {
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Post } -MockWith {
+            throw "Request_BadRequest: One or more added object references already exist for the following modified properties: 'members'."
+        }
+        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -ErrorVariable Errors
+        $Result.Status | Should -Be 'AlreadyMember'
+        $Errors | Should -BeNullOrEmpty
+    }
+
+    It 'reports other failures and carries on with the next member' {
+        Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Post -and $Body -like '*u1*' } -MockWith {
+            throw 'Request_BadRequest: Insufficient privileges to complete the operation.'
+        }
+        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1', 'u2' -ErrorAction SilentlyContinue -ErrorVariable Errors
+        $Result[0].Status | Should -Be 'Failed'
+        $Result[0].Error | Should -BeLike '*Insufficient privileges*'
+        $Result[1].Status | Should -Be 'Added'
+        $Errors | Should -Not -BeNullOrEmpty
+    }
+}

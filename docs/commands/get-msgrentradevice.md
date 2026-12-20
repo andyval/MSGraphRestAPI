@@ -1,7 +1,7 @@
 ---
 title: Get-MSGREntraDevice
 parent: Commands
-nav_order: 4
+nav_order: 5
 ---
 
 # Get-MSGREntraDevice
