@@ -34,6 +34,20 @@ Requires the DeviceManagementManagedDevices.Read.All permission.
 The parameters are combined with 'and', so -UserPrincipalName with -OperatingSystem returns
 that user's devices on that platform.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /deviceManagement/managedDevices`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-devices-manageddevice-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementManagedDevices.Read.All | DeviceManagementManagedDevices.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementManagedDevices.Read.All | DeviceManagementManagedDevices.ReadWrite.All |
+
+- GET /deviceManagement/managedDevices/{id} (-ManagedDeviceId) needs the same permissions.
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

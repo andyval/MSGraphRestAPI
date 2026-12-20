@@ -15,8 +15,8 @@ function Remove-MSGREntraDevice {
         each. Wildcards are not accepted; pipe devices from Get-MSGREntraDevice to remove many.
         Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
         Returns one result per device: DisplayName, DeviceId, Id, Status (Removed, NotFound or Failed) and Error.
-        Requires the Device.ReadWrite.All permission (application), or for delegated sign-in a role such as
-        Cloud Device Administrator or Intune Administrator.
+        Requires Device.ReadWrite.All (application) or Directory.AccessAsUser.All (delegated). Delegated sign-in
+        also needs the Intune Administrator, Windows 365 Administrator or Cloud Device Administrator role.
     .PARAMETER Id
         Directory object ID of the device. Accepts pipeline input by property name.
     .PARAMETER DeviceId

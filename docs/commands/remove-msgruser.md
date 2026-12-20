@@ -38,6 +38,21 @@ Returns one result per user: UserId, DisplayName, Status (Removed, NotFound or F
 Requires User.ReadWrite.All. Deleting an administrator needs a higher role, such as
 Privileged Authentication Administrator.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.ReadWrite.All | Not available. |
+
+- In delegated scenarios the signed-in user needs the User Administrator or Privileged Authentication Administrator role.
+- To delete users who hold privileged admin roles in delegated scenarios, the app needs *Directory.AccessAsUser.All* and the signed-in user a higher admin role.
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

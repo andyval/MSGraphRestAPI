@@ -11,8 +11,8 @@ function Set-MSGRUser {
         from piped objects; the changes always come from the parameters.
         Returns one result per user: UserId, Status (Updated, NotFound or Failed), Changed (the properties
         sent), SessionsRevoked and Error.
-        Requires User.ReadWrite.All. Resetting a password also needs User-PasswordProfile.ReadWrite.All
-        (or a role such as User Administrator), and -RevokeSessions needs User.RevokeSessions.All.
+        Requires User.ReadUpdate.All (least privileged) or User.ReadWrite.All. Resetting a password also needs
+        User-PasswordProfile.ReadWrite.All, and -RevokeSessions needs User.RevokeSessions.All.
         Changing an administrator's account needs a higher role, such as Privileged Authentication Administrator.
     .PARAMETER UserId
         Object ID or user principal name. Accepts pipeline input (Id, UserPrincipalName).

@@ -38,6 +38,20 @@ complete or has failed, or check later with Get-MSGRAutopilotImportStatus.
 Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
 Also available as Add-MSGRAutopilotDevice, to pair with Get-MSGRAutopilotDevice and Remove-MSGRAutopilotDevice.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /deviceManagement/importedWindowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-importedwindowsautopilotdeviceidentity-create?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+
+- `-Wait` and `-WaitForProfile` also read the import status and the Autopilot record; *DeviceManagementServiceConfig.ReadWrite.All* covers those.
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

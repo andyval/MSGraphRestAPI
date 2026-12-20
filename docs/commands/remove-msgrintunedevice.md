@@ -46,6 +46,20 @@ Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to
 Returns one result per device: DeviceName, SerialNumber, Id, Status (Removed, NotFound or Failed) and Error.
 Requires the DeviceManagementManagedDevices.ReadWrite.All permission.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /deviceManagement/managedDevices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-devices-manageddevice-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementManagedDevices.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementManagedDevices.ReadWrite.All | Not available. |
+
+- Lookups by name, serial number or Entra deviceId are covered by the same permission.
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

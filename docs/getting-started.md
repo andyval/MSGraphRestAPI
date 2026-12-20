@@ -55,22 +55,15 @@ The token is refreshed automatically while you work.
 
 ## Permissions
 
-Grant these Microsoft Graph permissions (delegated or application) to the account or app registration you sign in with.
+Grant Microsoft Graph permissions (delegated or application) to the account or app registration you sign in with. The [Permissions](permissions) page lists the least privileged permission for every command, and each command's page has the full table from Microsoft Learn, with higher privileged options and the Entra roles needed for delegated sign-in.
 
-| Commands | Minimum permission |
-| --- | --- |
-| Get-MSGRUser | `User.Read.All` |
-| New-MSGRUser, Set-MSGRUser, Remove-MSGRUser | `User.ReadWrite.All` |
-| Set-MSGRUser -Password | `User-PasswordProfile.ReadWrite.All` (or a role such as User Administrator) |
-| Set-MSGRUser -RevokeSessions | `User.RevokeSessions.All` |
-| Get-MSGRGroup, Get-MSGRGroupMember | `GroupMember.Read.All` |
-| Add-MSGRGroupMember, Remove-MSGRGroupMember | `GroupMember.ReadWrite.All` |
-| Get-MSGREntraDevice | `Device.Read.All` |
-| Remove-MSGREntraDevice | `Device.ReadWrite.All` (delegated: a role such as Cloud Device Administrator) |
-| Get-MSGRIntuneDevice | `DeviceManagementManagedDevices.Read.All` |
-| Remove-MSGRIntuneDevice | `DeviceManagementManagedDevices.ReadWrite.All` |
-| Get-MSGRAutopilotDevice, Get-MSGRAutopilotImportStatus, Get-MSGRAutopilotProfileStatus | `DeviceManagementServiceConfig.Read.All` |
-| Import-MSGRAutopilotDevice, Remove-MSGRAutopilotDevice | `DeviceManagementServiceConfig.ReadWrite.All` |
+For read-only use, these cover every Get command:
+
+- `User.Read.All`
+- `GroupMember.Read.All`
+- `Device.Read.All`
+- `DeviceManagementManagedDevices.Read.All`
+- `DeviceManagementServiceConfig.Read.All`
 
 ## Things that work the same everywhere
 

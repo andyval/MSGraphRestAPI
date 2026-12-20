@@ -36,7 +36,21 @@ Accepts pipeline input by property name, so users can be created from a CSV with
 DisplayName, UserPrincipalName, GivenName, Surname, JobTitle, Department and UsageLocation.
 Set UsageLocation (a two-letter country code such as US) if the user will be given licenses.
 A user that can't be created writes an error and the next one is tried.
-Requires the User.ReadWrite.All permission.
+Requires User.Create (least privileged) or User.ReadWrite.All.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /users`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-post-users?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.Create | User.ReadWrite.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.Create | User.ReadWrite.All, Directory.ReadWrite.All |
+
+- In delegated scenarios the signed-in user also needs an Entra role that can create users, such as User Administrator.
 
 ## Parameters
 

@@ -12,7 +12,7 @@ function New-MSGRUser {
         DisplayName, UserPrincipalName, GivenName, Surname, JobTitle, Department and UsageLocation.
         Set UsageLocation (a two-letter country code such as US) if the user will be given licenses.
         A user that can't be created writes an error and the next one is tried.
-        Requires the User.ReadWrite.All permission.
+        Requires User.Create (least privileged) or User.ReadWrite.All.
     .PARAMETER DisplayName
         Name shown in the directory, e.g. 'Jane Doe'.
     .PARAMETER UserPrincipalName

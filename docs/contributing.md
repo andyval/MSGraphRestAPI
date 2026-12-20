@@ -1,6 +1,6 @@
 ---
 title: Adding a command
-nav_order: 4
+nav_order: 5
 ---
 
 # Adding a command

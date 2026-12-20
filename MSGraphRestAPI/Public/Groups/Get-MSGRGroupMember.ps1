@@ -5,7 +5,7 @@ function Get-MSGRGroupMember {
     .DESCRIPTION
         Calls GET /groups/{id}/members (or /transitiveMembers with -Transitive).
         Each result gets a MemberType property (user, device, group, servicePrincipal...).
-        Requires the GroupMember.Read.All permission, plus User/Device read permissions to see member details.
+        Requires GroupMember.ReadBasic.All (least privileged) or GroupMember.Read.All, plus User/Device read permissions to see member details.
     .PARAMETER GroupId
         Object ID of the group. Accepts pipeline input from Get-MSGRGroup.
     .PARAMETER Transitive

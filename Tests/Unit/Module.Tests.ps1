@@ -25,6 +25,13 @@ Describe 'MSGraphRestAPI module' {
         $Alias.Source | Should -Be 'MSGraphRestAPI'
     }
 
+    It 'lists Graph permissions for every exported command' {
+        $Permissions = Import-PowerShellDataFile -Path (Join-Path -Path $PSScriptRoot -ChildPath '../../tools/Permissions.psd1')
+        foreach ($Name in (Get-Command -Module MSGraphRestAPI -CommandType Function).Name) {
+            $Permissions.Keys | Should -Contain $Name -Because "$Name needs a Permissions entry in tools/Permissions.psd1"
+        }
+    }
+
     It 'requires MSGraphRequest 2.0.0 or later' {
         $Manifest = Import-PowerShellDataFile -Path $script:ModuleManifest
         $Required = $Manifest.RequiredModules | Where-Object { $_.ModuleName -eq 'MSGraphRequest' }

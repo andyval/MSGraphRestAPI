@@ -4,7 +4,7 @@ function Get-MSGRGroup {
         Gets Entra ID (Azure AD) groups, by ID or by name. Replacement for Get-MgGroup.
     .DESCRIPTION
         Calls GET /groups or GET /groups/{id} through MSGraphRequest.
-        Requires the GroupMember.Read.All or Group.Read.All permission.
+        Requires Group.ReadBasic.All, GroupMember.Read.All or Group.Read.All.
     .PARAMETER GroupId
         Object ID of the group. Accepts pipeline input by property name (Id).
     .PARAMETER DisplayName

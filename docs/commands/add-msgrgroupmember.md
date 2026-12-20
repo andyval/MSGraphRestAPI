@@ -38,6 +38,23 @@ Graph rejects those and the result shows the reason.
 Returns one result per member: GroupId, MemberId, Status (Added, AlreadyMember or Failed) and Error.
 Requires the GroupMember.ReadWrite.All permission.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /groups/{id}/members/$ref`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-post-members?view=graph-rest-1.0))
+
+| Member type | Delegated (work or school account) | Application |
+| --- | --- | --- |
+| User | GroupMember.ReadWrite.All | GroupMember.ReadWrite.All |
+| Group | GroupMember.ReadWrite.All | GroupMember.ReadWrite.All |
+| Device | GroupMember.ReadWrite.All and Device.Read.All | GroupMember.ReadWrite.All and Device.ReadWrite.All |
+| Service principal | GroupMember.ReadWrite.All and Application.ReadWrite.All | GroupMember.ReadWrite.All and Application.ReadWrite.All |
+| Organizational contact | GroupMember.ReadWrite.All and OrgContact.Read.All | GroupMember.ReadWrite.All and OrgContact.Read.All |
+
+- Personal Microsoft accounts are not supported.
+- In delegated scenarios the signed-in user also needs a role such as Groups Administrator, Identity Governance Administrator or User Administrator (these roles do not cover role-assignable groups).
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

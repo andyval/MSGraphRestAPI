@@ -38,6 +38,20 @@ Graph rejects those and the result shows the reason.
 Returns one result per member: GroupId, MemberId, Status (Removed, NotMember or Failed) and Error.
 Supports -WhatIf and -Confirm. Requires the GroupMember.ReadWrite.All permission.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /groups/{id}/members/{memberId}/$ref`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-delete-members?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadWrite.All | Directory.ReadWrite.All, Group.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadWrite.All | Directory.ReadWrite.All, Group.ReadWrite.All |
+
+- In delegated scenarios the signed-in user also needs a role such as Groups Administrator, Identity Governance Administrator or User Administrator (these roles do not cover role-assignable groups).
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

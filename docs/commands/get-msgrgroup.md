@@ -30,7 +30,29 @@ Get-MSGRGroup -GroupId <string> [-Property <string[]>] [-APIVersion <string>] [<
 ## Description
 
 Calls GET /groups or GET /groups/{id} through MSGraphRequest.
-Requires the GroupMember.Read.All or Group.Read.All permission.
+Requires Group.ReadBasic.All, GroupMember.Read.All or Group.Read.All.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /groups/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Group-NestingSupport.ReadWrite.All | Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group-XTenantIdentitySync.Read.All, Group.ManageProtection.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Group-NestingSupport.ReadWrite.All | Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group-XTenantIdentitySync.Read.All, Group.ManageProtection.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All |
+
+**`GET /groups (-DisplayName, -Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Group-NestingSupport.ReadWrite.All | Group.ReadBasic.All, Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group.ManageProtection.All, Group.Read.All, Group.ReadWrite.All, GroupMember.Read.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Group-NestingSupport.ReadWrite.All | Group.ReadBasic.All, Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group.ManageProtection.All, Group.Read.All, Group.ReadWrite.All, GroupMember.Read.All |
+
+- Microsoft lists *Group-NestingSupport.ReadWrite.All* first. For read-only use, *Group.ReadBasic.All* or *GroupMember.Read.All* is enough to look groups up.
 
 ## Parameters
 

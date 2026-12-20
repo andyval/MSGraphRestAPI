@@ -75,18 +75,9 @@ Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
 
 ## Permissions
 
-| Command | Minimum Graph permission |
-| --- | --- |
-| Users | `User.Read.All` |
-| Creating, changing or deleting users | `User.ReadWrite.All` (plus `User-PasswordProfile.ReadWrite.All` to reset passwords, `User.RevokeSessions.All` to revoke sessions) |
-| Groups and members | `GroupMember.Read.All` |
-| Adding or removing group members | `GroupMember.ReadWrite.All` |
-| Entra devices | `Device.Read.All` |
-| Deleting Entra devices | `Device.ReadWrite.All` (delegated: a role such as Cloud Device Administrator) |
-| Intune devices | `DeviceManagementManagedDevices.Read.All` |
-| Deleting Intune devices | `DeviceManagementManagedDevices.ReadWrite.All` |
-| Autopilot devices and import status | `DeviceManagementServiceConfig.Read.All` |
-| Autopilot import and removal | `DeviceManagementServiceConfig.ReadWrite.All` |
+The least privileged Microsoft Graph permission for every command is on the [Permissions](https://andyval.github.io/MSGraphRestAPI/permissions) page, and each command's page has the full delegated and application table from Microsoft Learn. The data lives in `tools/Permissions.psd1`.
+
+For read-only use, `User.Read.All`, `GroupMember.Read.All`, `Device.Read.All`, `DeviceManagementManagedDevices.Read.All` and `DeviceManagementServiceConfig.Read.All` cover every Get command.
 
 ## Notes
 

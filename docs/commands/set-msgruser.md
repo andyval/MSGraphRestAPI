@@ -35,9 +35,34 @@ The user can be given by ID or UPN, or piped in from Get-MSGRUser. Only the user
 from piped objects; the changes always come from the parameters.
 Returns one result per user: UserId, Status (Updated, NotFound or Failed), Changed (the properties
 sent), SessionsRevoked and Error.
-Requires User.ReadWrite.All. Resetting a password also needs User-PasswordProfile.ReadWrite.All
-(or a role such as User Administrator), and -RevokeSessions needs User.RevokeSessions.All.
+Requires User.ReadUpdate.All (least privileged) or User.ReadWrite.All. Resetting a password also needs
+User-PasswordProfile.ReadWrite.All, and -RevokeSessions needs User.RevokeSessions.All.
 Changing an administrator's account needs a higher role, such as Privileged Authentication Administrator.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`PATCH /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-update?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadUpdate.All | User.ReadWrite.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | User.ReadWrite | Not available. |
+| Application | User.ReadUpdate.All | User.ReadWrite.All, Directory.ReadWrite.All |
+
+- `-Password`: *User-PasswordProfile.ReadWrite.All* is the least privileged permission to update **passwordProfile**.
+- `-MobilePhone`: *User-Phone.ReadWrite.All* is the least privileged permission to update **mobilePhone** and **businessPhones**.
+- `-AccountEnabled`: *User.EnableDisableAccount.All* + *User.Read.All* is the least privileged combination to update **accountEnabled**.
+- Changing an administrator's password, phone or enabled state in delegated scenarios needs a higher role, such as Privileged Authentication Administrator.
+
+**`POST /users/{id}/revokeSignInSessions (-RevokeSessions)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-revokesigninsessions?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.RevokeSessions.All | AgentIdUser.ReadWrite.All, AgentIdUser.ReadWrite.IdentityParentedBy, Directory.ReadWrite.All, User.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.RevokeSessions.All | Not available. |
 
 ## Parameters
 

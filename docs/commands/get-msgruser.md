@@ -32,6 +32,28 @@ Get-MSGRUser [-UserId] <string> [-Property <string[]>] [-APIVersion <string>] [<
 Calls GET /users or GET /users/{id} through MSGraphRequest.
 Requires the User.Read.All permission (or Directory.Read.All).
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.Read | User.ReadWrite, User.ReadBasic.All, User.Read.All, User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | User.Read | User.ReadWrite |
+| Application | User.Read.All | User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+- *User.Read* only covers the signed-in user. To read other users, use *User.ReadBasic.All* (basic properties only) or *User.Read.All*.
+
+**`GET /users (-Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadBasic.All | User.Read.All, User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.Read.All | User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

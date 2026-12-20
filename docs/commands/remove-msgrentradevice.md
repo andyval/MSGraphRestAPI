@@ -43,8 +43,23 @@ Name lookups that match more than one device remove each match, with a separate 
 each. Wildcards are not accepted; pipe devices from Get-MSGREntraDevice to remove many.
 Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
 Returns one result per device: DisplayName, DeviceId, Id, Status (Removed, NotFound or Failed) and Error.
-Requires the Device.ReadWrite.All permission (application), or for delegated sign-in a role such as
-Cloud Device Administrator or Intune Administrator.
+Requires Device.ReadWrite.All (application) or Directory.AccessAsUser.All (delegated). Delegated sign-in
+also needs the Intune Administrator, Windows 365 Administrator or Cloud Device Administrator role.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /devices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Directory.AccessAsUser.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.ReadWrite.All | Not available. |
+
+- In delegated scenarios the signed-in user also needs the Intune Administrator, Windows 365 Administrator or Cloud Device Administrator role.
+- `-DisplayName` first looks the device up with GET /devices (see [Get-MSGREntraDevice](get-msgrentradevice#permissions)); *Device.ReadWrite.All* covers that.
 
 ## Parameters
 

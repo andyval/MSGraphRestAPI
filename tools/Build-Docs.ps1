@@ -13,6 +13,7 @@ param(
     [string]$OutputPath = (Join-Path -Path $PSScriptRoot -ChildPath '../docs/commands')
 )
 
+$Permissions = Import-PowerShellDataFile -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Permissions.psd1') -ErrorAction Stop
 $Module = Import-Module -Name $ModulePath -Force -PassThru -ErrorAction Stop
 $CommonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
 
@@ -76,6 +77,35 @@ foreach ($Command in $Commands) {
         $Lines.Add('')
     }
 
+    $CommandPermissions = $Permissions[$Command.Name]
+    if ($CommandPermissions) {
+        $Lines.Add('## Permissions')
+        $Lines.Add('')
+        $Lines.Add('Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API''s page on Microsoft Learn.')
+        $Lines.Add('')
+        foreach ($Entry in $CommandPermissions) {
+            $View = if ($Entry.Beta) { 'graph-rest-beta' } else { 'graph-rest-1.0' }
+            $Lines.Add(('**`{0}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/{1}?view={2}))' -f $Entry.Request, $Entry.Doc, $View))
+            $Lines.Add('')
+            if ($Entry.Rows) {
+                $Lines.Add('| ' + ($Entry.Header -join ' | ') + ' |')
+                $Lines.Add('|' + (@($Entry.Header | ForEach-Object { ' --- ' }) -join '|') + '|')
+                foreach ($Row in $Entry.Rows) { $Lines.Add("| $Row |") }
+            }
+            else {
+                $Personal = if ($Entry.Personal) { $Entry.Personal } else { @('Not supported.', 'Not supported.') }
+                $Lines.Add('| Permission type | Least privileged permissions | Higher privileged permissions |')
+                $Lines.Add('| --- | --- | --- |')
+                $Lines.Add(('| Delegated (work or school account) | {0} | {1} |' -f $Entry.Delegated[0], $Entry.Delegated[1]))
+                $Lines.Add(('| Delegated (personal Microsoft account) | {0} | {1} |' -f $Personal[0], $Personal[1]))
+                $Lines.Add(('| Application | {0} | {1} |' -f $Entry.Application[0], $Entry.Application[1]))
+            }
+            $Lines.Add('')
+            foreach ($Note in $Entry.Notes) { $Lines.Add("- $Note") }
+            if ($Entry.Notes) { $Lines.Add('') }
+        }
+    }
+
     $Lines.Add('## Parameters')
     $Lines.Add('')
     $Lines.Add('| Parameter | Type | Required | Pipeline | Aliases | Description |')
@@ -127,4 +157,31 @@ foreach ($Command in $Commands) {
     Write-Verbose -Message "Wrote $File"
     $NavOrder++
 }
+# One page listing the least privileged permission for every command.
+$Summary = New-Object -TypeName 'System.Collections.Generic.List[string]'
+$Summary.Add('---')
+$Summary.Add('title: Permissions')
+$Summary.Add('nav_order: 4')
+$Summary.Add('---')
+$Summary.Add('')
+$Summary.Add('# Permissions')
+$Summary.Add('')
+$Summary.Add('The least privileged Microsoft Graph permission for each command, from the API pages on Microsoft Learn. Each command''s page has the full table, with higher privileged options and any Entra roles needed for delegated sign-in.')
+$Summary.Add('')
+$Summary.Add('Personal Microsoft accounts are not supported by any of these commands except where a command''s page says so.')
+$Summary.Add('')
+$Summary.Add('| Command | Request | Delegated (work or school account) | Application |')
+$Summary.Add('| --- | --- | --- | --- |')
+foreach ($Command in $Commands) {
+    foreach ($Entry in $Permissions[$Command.Name]) {
+        if ($Entry.Rows) {
+            $Cells = @($Entry.Rows[0] -split '\s*\|\s*')
+            $Delegated = "$($Cells[1]) (more for some member types)"
+            $Application = "$($Cells[2]) (more for some member types)"
+        }
+        else { $Delegated = $Entry.Delegated[0]; $Application = $Entry.Application[0] }
+        $Summary.Add(('| [{0}](commands/{1}#permissions) | `{2}` | {3} | {4} |' -f $Command.Name, $Command.Name.ToLowerInvariant(), $Entry.Request, $Delegated, $Application))
+    }
+}
+[System.IO.File]::WriteAllText((Join-Path -Path $OutputPath -ChildPath '../permissions.md'), (($Summary -join "`n") + "`n"))
 "Generated $($NavOrder - 1) command pages in $OutputPath"

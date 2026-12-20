@@ -42,6 +42,20 @@ for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to prev
 Returns one result per device: SerialNumber, Id, Status (Removed, NotFound or Failed) and Error.
 Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+
+- Lookups by serial number are covered by the same permission.
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

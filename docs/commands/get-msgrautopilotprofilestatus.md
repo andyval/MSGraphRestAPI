@@ -42,6 +42,18 @@ assignment fails, or the timeout passes. A device that was only just imported ca
 minutes to appear; -Wait treats that as still pending.
 Requires the DeviceManagementServiceConfig.Read.All permission.
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET beta /deviceManagement/windowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-list?view=graph-rest-beta))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |

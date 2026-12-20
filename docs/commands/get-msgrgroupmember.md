@@ -29,7 +29,29 @@ Get-MSGRGroupMember [-GroupId] <string> [-Transitive] [-MemberType <string>] [-P
 
 Calls GET /groups/{id}/members (or /transitiveMembers with -Transitive).
 Each result gets a MemberType property (user, device, group, servicePrincipal...).
-Requires the GroupMember.Read.All permission, plus User/Device read permissions to see member details.
+Requires GroupMember.ReadBasic.All (least privileged) or GroupMember.Read.All, plus User/Device read permissions to see member details.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /groups/{id}/members`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list-members?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+
+- Members of groups with hidden membership are only returned in delegated scenarios to a user with a role such as User Administrator or Exchange Administrator.
+
+**`GET /groups/{id}/transitiveMembers (-Transitive)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list-transitivemembers?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
 
 ## Parameters
 

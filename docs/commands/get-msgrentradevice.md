@@ -36,6 +36,26 @@ Requires the Device.Read.All permission.
 Note: Entra has two IDs per device. -Id is the directory object ID; -DeviceId is the
 device ID that Intune shows as "Azure AD Device ID".
 
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /devices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Device.Read.All | Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.Read.All | Device.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+**`GET /devices (-DisplayName, -DeviceId, -Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Device.Read.All | Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.Read.All | Device.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
 ## Parameters
 
 | Parameter | Type | Required | Pipeline | Aliases | Description |
