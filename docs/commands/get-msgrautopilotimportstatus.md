@@ -1,7 +1,7 @@
 ---
 title: Get-MSGRAutopilotImportStatus
 parent: Commands
-nav_order: 10
+nav_order: 12
 ---
 
 # Get-MSGRAutopilotImportStatus

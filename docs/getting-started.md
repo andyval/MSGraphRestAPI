@@ -63,7 +63,9 @@ Grant these Microsoft Graph permissions (delegated or application) to the accoun
 | Get-MSGRGroup, Get-MSGRGroupMember | `GroupMember.Read.All` |
 | Add-MSGRGroupMember, Remove-MSGRGroupMember | `GroupMember.ReadWrite.All` |
 | Get-MSGREntraDevice | `Device.Read.All` |
+| Remove-MSGREntraDevice | `Device.ReadWrite.All` (delegated: a role such as Cloud Device Administrator) |
 | Get-MSGRIntuneDevice | `DeviceManagementManagedDevices.Read.All` |
+| Remove-MSGRIntuneDevice | `DeviceManagementManagedDevices.ReadWrite.All` |
 | Get-MSGRAutopilotDevice, Get-MSGRAutopilotImportStatus, Get-MSGRAutopilotProfileStatus | `DeviceManagementServiceConfig.Read.All` |
 | Import-MSGRAutopilotDevice, Remove-MSGRAutopilotDevice | `DeviceManagementServiceConfig.ReadWrite.All` |
 

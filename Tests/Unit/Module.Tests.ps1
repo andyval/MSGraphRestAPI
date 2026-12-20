@@ -12,7 +12,8 @@ Describe 'MSGraphRestAPI module' {
         $Expected = @(
             'Add-MSGRGroupMember', 'Get-MSGRAutopilotDevice', 'Get-MSGRAutopilotImportStatus', 'Get-MSGRAutopilotProfileStatus',
             'Get-MSGREntraDevice', 'Get-MSGRGroup', 'Get-MSGRGroupMember', 'Get-MSGRIntuneDevice',
-            'Get-MSGRUser', 'Import-MSGRAutopilotDevice', 'Remove-MSGRAutopilotDevice', 'Remove-MSGRGroupMember'
+            'Get-MSGRUser', 'Import-MSGRAutopilotDevice', 'Remove-MSGRAutopilotDevice', 'Remove-MSGREntraDevice',
+            'Remove-MSGRGroupMember', 'Remove-MSGRIntuneDevice'
         )
         $Exported = (Get-Command -Module MSGraphRestAPI -CommandType Function).Name | Sort-Object
         $Exported | Should -Be ($Expected | Sort-Object)

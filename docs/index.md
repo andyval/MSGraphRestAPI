@@ -31,7 +31,9 @@ and throttling. There are no SDK assemblies to load and nothing to keep in sync.
 | [Add-MSGRGroupMember](commands/add-msgrgroupmember) | `New-MgGroupMember` | Adds users or devices to a group |
 | [Remove-MSGRGroupMember](commands/remove-msgrgroupmember) | `Remove-MgGroupMemberByRef` | Removes users or devices from a group |
 | [Get-MSGREntraDevice](commands/get-msgrentradevice) | `Get-MgDevice` | Entra ID device objects |
+| [Remove-MSGREntraDevice](commands/remove-msgrentradevice) | `Remove-MgDevice` | Deletes Entra ID device objects |
 | [Get-MSGRIntuneDevice](commands/get-msgrintunedevice) | `Get-MgDeviceManagementManagedDevice` | Intune managed devices |
+| [Remove-MSGRIntuneDevice](commands/remove-msgrintunedevice) | `Remove-MgDeviceManagementManagedDevice` | Deletes devices from Intune |
 | [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |
 | [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) (alias `Add-MSGRAutopilotDevice`) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
 | [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |

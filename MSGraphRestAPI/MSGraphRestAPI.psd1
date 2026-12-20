@@ -16,7 +16,9 @@
         'Add-MSGRGroupMember'
         'Remove-MSGRGroupMember'
         'Get-MSGREntraDevice'
+        'Remove-MSGREntraDevice'
         'Get-MSGRIntuneDevice'
+        'Remove-MSGRIntuneDevice'
         'Get-MSGRAutopilotDevice'
         'Get-MSGRAutopilotImportStatus'
         'Import-MSGRAutopilotDevice'
@@ -36,6 +38,8 @@
 - New: Add-MSGRGroupMember adds users, devices, groups or service principals to a group. Accepts pipeline input from the Get-MSGR* commands, supports -WhatIf, and reports members that are already in the group instead of failing.
 - New: Remove-MSGRGroupMember removes members from a group (the objects themselves are not deleted). Accepts pipeline input, supports -WhatIf and -Confirm, and reports members that were not in the group instead of failing.
 - New: Remove-MSGRAutopilotDevice deregisters devices from Windows Autopilot by serial number, ID or pipeline. Asks for confirmation by default; supports -WhatIf.
+- New: Remove-MSGRIntuneDevice deletes devices from Intune by ID, name, serial number or pipeline (including Entra devices piped in, matched by deviceId). Asks for confirmation by default; supports -WhatIf.
+- New: Remove-MSGREntraDevice deletes Entra ID device objects by object ID, deviceId, name or pipeline (including Intune devices piped in, matched by azureADDeviceId). Asks for confirmation by default; supports -WhatIf.
 - New: Add-MSGRAutopilotDevice alias for Import-MSGRAutopilotDevice, so Autopilot has matching Get/Add/Remove commands.
 
 0.3.1

@@ -1,7 +1,7 @@
 ---
 title: Import-MSGRAutopilotDevice
 parent: Commands
-nav_order: 9
+nav_order: 11
 ---
 
 # Import-MSGRAutopilotDevice
