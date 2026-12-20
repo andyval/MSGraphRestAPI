@@ -120,19 +120,22 @@ Describe 'Add-MSGRGroupMember' {
         Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Post } -MockWith {
             throw "Request_BadRequest: One or more added object references already exist for the following modified properties: 'members'."
         }
-        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1' -ErrorVariable Errors
+        Mock -ModuleName MSGraphRestAPI -CommandName Write-Error -MockWith { }
+        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1'
         $Result.Status | Should -Be 'AlreadyMember'
-        $Errors | Should -BeNullOrEmpty
+        $Result.Error | Should -BeNullOrEmpty
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 0 -Exactly
     }
 
     It 'reports other failures and carries on with the next member' {
         Mock -ModuleName MSGraphRestAPI -CommandName Invoke-MSGraphOperation -ParameterFilter { $Post -and $Body -like '*u1*' } -MockWith {
             throw 'Request_BadRequest: Insufficient privileges to complete the operation.'
         }
-        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1', 'u2' -ErrorAction SilentlyContinue -ErrorVariable Errors
+        Mock -ModuleName MSGraphRestAPI -CommandName Write-Error -MockWith { }
+        $Result = Add-MSGRGroupMember -GroupId 'g1' -MemberId 'u1', 'u2'
         $Result[0].Status | Should -Be 'Failed'
         $Result[0].Error | Should -BeLike '*Insufficient privileges*'
         $Result[1].Status | Should -Be 'Added'
-        $Errors | Should -Not -BeNullOrEmpty
+        Should -Invoke -ModuleName MSGraphRestAPI -CommandName Write-Error -Times 1 -Exactly
     }
 }
