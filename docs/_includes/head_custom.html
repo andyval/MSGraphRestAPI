@@ -1,11 +1,25 @@
 {%- comment -%}
-  Adds "Copy as Markdown", "View as Markdown" and "Open in Claude" to the top of every page.
+  Adds a "Copy" split button to the top right of every page. The main part copies the page as Markdown;
+  the arrow opens more options (view the Markdown, copy links, open in Claude).
   The Markdown comes from this page's source file in the repository (main branch, the branch Pages builds from).
 {%- endcomment -%}
 {%- assign source_url = "https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/" | append: page.path -%}
 <style>
-  .llm-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
-  .llm-actions .btn { font-size: .8rem; padding: .25rem .6rem; }
+  .llm-copy { position: relative; display: flex; justify-content: flex-end; margin: 0 0 .5rem; }
+  .llm-copy-group { display: inline-flex; }
+  .llm-copy-group .btn { font-size: .8rem; padding: .25rem .6rem; margin: 0; }
+  .llm-copy-group .llm-copy-main { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .llm-copy-group .llm-copy-toggle { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid rgba(127,127,127,.4); padding: .25rem .45rem; }
+  .llm-copy-menu { position: absolute; right: 0; top: 100%; z-index: 100; min-width: 15rem; margin-top: .25rem; padding: .25rem 0;
+    list-style: none; background: var(--body-background-color, #27262b); border: 1px solid rgba(127,127,127,.4); border-radius: 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .llm-copy-menu[hidden] { display: none; }
+  .llm-copy-menu li { margin: 0; padding: 0; }
+  .llm-copy-menu li::before { content: none !important; }
+  .llm-copy-menu button { display: block; width: 100%; padding: .4rem .8rem; text-align: left; font: inherit; font-size: .85rem;
+    color: inherit; background: none; border: 0; cursor: pointer; }
+  .llm-copy-menu button:hover, .llm-copy-menu button:focus { background: rgba(127,127,127,.2); outline: none; }
+  .llm-copy-menu small { display: block; opacity: .7; font-size: .75rem; }
 </style>
 <script>
   (function () {
@@ -13,7 +27,7 @@
     var pageUrl = {{ page.url | absolute_url | jsonify }};
     var llmsUrl = {{ "/llms-full.txt" | absolute_url | jsonify }};
 
-    // Front matter and kramdown attribute lines ({: .class }) mean nothing to an LLM, so they are dropped.
+    // Front matter, kramdown attributes ({: .class }) and the on-page TOC mean nothing to an LLM, so they are dropped.
     function clean(markdown) {
       return markdown
         .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
@@ -24,55 +38,100 @@
         .trim() + '\n\nSource: ' + pageUrl + '\n';
     }
 
-    function button(label, title) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn';
-      b.textContent = label;
-      b.title = title;
-      return b;
+    function getMarkdown() {
+      return fetch(sourceUrl).then(function (r) {
+        if (!r.ok) { throw new Error(r.status); }
+        return r.text();
+      }).then(clean);
+    }
+
+    function flash(button, text) {
+      var original = button.dataset.label || button.textContent;
+      button.dataset.label = original;
+      button.textContent = text;
+      setTimeout(function () { button.textContent = original; }, 2000);
     }
 
     document.addEventListener('DOMContentLoaded', function () {
       var main = document.querySelector('#main-content');
-      if (!main || !sourceUrl.match(/\.md$/)) { return; }
+      if (!main || !/\.md$/.test(sourceUrl)) { return; }
 
-      var bar = document.createElement('div');
-      bar.className = 'llm-actions';
+      var wrap = document.createElement('div');
+      wrap.className = 'llm-copy';
+      var group = document.createElement('div');
+      group.className = 'llm-copy-group';
 
-      var copy = button('Copy as Markdown', 'Copy this page as Markdown, ready to paste into an AI assistant');
-      copy.addEventListener('click', function () {
-        copy.disabled = true;
-        fetch(sourceUrl)
-          .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
-          .then(function (text) { return navigator.clipboard.writeText(clean(text)); })
-          .then(function () { copy.textContent = 'Copied'; })
-          .catch(function () { copy.textContent = 'Copy failed'; })
-          .then(function () {
-            setTimeout(function () { copy.textContent = 'Copy as Markdown'; copy.disabled = false; }, 2000);
-          });
+      var copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'btn llm-copy-main';
+      copy.textContent = 'Copy';
+      copy.title = 'Copy this page as Markdown for an AI assistant';
+
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn llm-copy-toggle';
+      toggle.setAttribute('aria-haspopup', 'true');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'More copy options');
+      toggle.textContent = '\u25BE';
+
+      var menu = document.createElement('ul');
+      menu.className = 'llm-copy-menu';
+      menu.setAttribute('role', 'menu');
+      menu.hidden = true;
+
+      function closeMenu() { menu.hidden = true; toggle.setAttribute('aria-expanded', 'false'); }
+      function openMenu() { menu.hidden = false; toggle.setAttribute('aria-expanded', 'true'); menu.querySelector('button').focus(); }
+
+      function copyText(promiseOrText) {
+        return Promise.resolve(promiseOrText).then(function (text) { return navigator.clipboard.writeText(text); })
+          .then(function () { flash(copy, 'Copied'); }, function () { flash(copy, 'Copy failed'); });
+      }
+
+      var options = [
+        { label: 'Copy page as Markdown', hint: 'For pasting into Claude, Copilot or ChatGPT', run: function () { return copyText(getMarkdown()); } },
+        { label: 'View as Markdown', hint: 'Open the raw Markdown file', run: function () { window.open(sourceUrl, '_blank', 'noopener'); } },
+        { label: 'Copy page link', hint: pageUrl.replace(/^https?:\/\//, ''), run: function () { return copyText(pageUrl); } },
+        { label: 'Copy llms-full.txt link', hint: 'Whole site in one file, for #fetch in VS Code', run: function () { return copyText(llmsUrl); } },
+        { label: 'Open in Claude', hint: 'Start a chat about this page', run: function () {
+            window.open('https://claude.ai/new?q=' + encodeURIComponent(
+              'Read ' + sourceUrl + ' (documentation for the MSGraphRestAPI PowerShell module; the full docs are at ' +
+              llmsUrl + ') so I can ask questions about it.'), '_blank', 'noopener');
+          } }
+      ];
+      options.forEach(function (option) {
+        var li = document.createElement('li');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('role', 'menuitem');
+        b.textContent = option.label;
+        var small = document.createElement('small');
+        small.textContent = option.hint;
+        b.appendChild(small);
+        b.addEventListener('click', function () { closeMenu(); toggle.focus(); option.run(); });
+        li.appendChild(b);
+        menu.appendChild(li);
       });
 
-      var view = document.createElement('a');
-      view.className = 'btn';
-      view.href = sourceUrl;
-      view.textContent = 'View as Markdown';
-      view.title = 'Open the raw Markdown for this page';
+      copy.addEventListener('click', function () {
+        copy.disabled = true;
+        copyText(getMarkdown()).then(function () { copy.disabled = false; });
+      });
+      toggle.addEventListener('click', function (e) { e.stopPropagation(); if (menu.hidden) { openMenu(); } else { closeMenu(); } });
+      document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) { closeMenu(); } });
+      wrap.addEventListener('keydown', function (e) {
+        var items = Array.prototype.slice.call(menu.querySelectorAll('button'));
+        var i = items.indexOf(document.activeElement);
+        if (e.key === 'Escape' && !menu.hidden) { closeMenu(); toggle.focus(); }
+        else if (e.key === 'ArrowDown' && !menu.hidden) { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+        else if (e.key === 'ArrowUp' && !menu.hidden) { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+      });
 
-      var claude = document.createElement('a');
-      claude.className = 'btn';
-      claude.target = '_blank';
-      claude.rel = 'noopener';
-      claude.textContent = 'Open in Claude';
-      claude.title = 'Start a Claude chat about this page';
-      claude.href = 'https://claude.ai/new?q=' + encodeURIComponent(
-        'Read ' + sourceUrl + ' (documentation for the MSGraphRestAPI PowerShell module; the full docs are at ' +
-        llmsUrl + ') so I can ask questions about it.');
-
-      bar.appendChild(copy);
-      bar.appendChild(view);
-      bar.appendChild(claude);
-      main.insertBefore(bar, main.firstChild);
+      group.appendChild(copy);
+      group.appendChild(toggle);
+      wrap.appendChild(group);
+      wrap.appendChild(menu);
+      main.insertBefore(wrap, main.firstChild);
     });
   })();
 </script>
