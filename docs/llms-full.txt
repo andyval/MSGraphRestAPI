@@ -1,0 +1,1460 @@
+<!-- https://andyval.github.io/MSGraphRestAPI/ -->
+# MSGraphRestAPI
+
+Everyday Microsoft Graph lookups for Entra ID and Intune, built on plain REST calls.
+
+[Get started](getting-started)
+[View on GitHub](https://github.com/andyval/MSGraphRestAPI)
+
+---
+
+The Microsoft.Graph PowerShell SDK is huge, split into dozens of submodules that have to stay on
+matching versions, and updates regularly break scripts. MSGraphRestAPI takes a different approach:
+each command builds a Graph REST request and sends it through
+[MSGraphRequest](https://github.com/MSEndpointMgr/MSGraphRequest), which handles sign-in, paging
+and throttling. There are no SDK assemblies to load and nothing to keep in sync.
+
+## Commands
+
+| Command | Replaces | What it gets |
+| --- | --- | --- |
+| [Get-MSGRUser](commands/get-msgruser) | `Get-MgUser` | Entra ID users |
+| [New-MSGRUser](commands/new-msgruser) | `New-MgUser` | Creates users, with a generated password if you want one |
+| [Set-MSGRUser](commands/set-msgruser) | `Update-MgUser` | Updates users, blocks sign-in, resets passwords, revokes sessions |
+| [Remove-MSGRUser](commands/remove-msgruser) | `Remove-MgUser` | Deletes users (restorable for 30 days) |
+| [Get-MSGRGroup](commands/get-msgrgroup) | `Get-MgGroup` | Entra ID groups, by ID or name |
+| [Get-MSGRGroupMember](commands/get-msgrgroupmember) | `Get-MgGroupMember` | Members of a group |
+| [Add-MSGRGroupMember](commands/add-msgrgroupmember) | `New-MgGroupMember` | Adds users or devices to a group |
+| [Remove-MSGRGroupMember](commands/remove-msgrgroupmember) | `Remove-MgGroupMemberByRef` | Removes users or devices from a group |
+| [Get-MSGREntraDevice](commands/get-msgrentradevice) | `Get-MgDevice` | Entra ID device objects |
+| [Remove-MSGREntraDevice](commands/remove-msgrentradevice) | `Remove-MgDevice` | Deletes Entra ID device objects |
+| [Get-MSGRIntuneDevice](commands/get-msgrintunedevice) | `Get-MgDeviceManagementManagedDevice` | Intune managed devices |
+| [Remove-MSGRIntuneDevice](commands/remove-msgrintunedevice) | `Remove-MgDeviceManagementManagedDevice` | Deletes devices from Intune |
+| [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice) | `Get-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Windows Autopilot devices |
+| [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice) (alias `Add-MSGRAutopilotDevice`) | `New-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Imports devices into Autopilot from a hardware hash |
+| [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus) | `Get-MgDeviceManagementImportedWindowsAutopilotDeviceIdentity` | Import status of uploaded hashes |
+| [Get-MSGRAutopilotProfileStatus](commands/get-msgrautopilotprofilestatus) | (beta only, no v1.0 cmdlet) | Whether a deployment profile is assigned, with an option to wait |
+| [Remove-MSGRAutopilotDevice](commands/remove-msgrautopilotdevice) | `Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity` | Deregisters devices from Autopilot |
+
+## Quick example
+
+```powershell
+Import-Module MSGraphRestAPI
+Connect-MSGraphRequest -TenantId contoso.onmicrosoft.com
+
+Get-MSGRUser -UserId jane.doe@contoso.com
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
+Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Kiosk' -WaitForProfile
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/getting-started -->
+# Getting started
+
+## Requirements
+
+- Windows PowerShell 5.1 or PowerShell 7
+- [MSGraphRequest](https://www.powershellgallery.com/packages/MSGraphRequest) 2.0.0 or later
+
+## Install
+
+From the PowerShell Gallery:
+
+```powershell
+Install-Module MSGraphRequest -Scope CurrentUser
+Install-Module MSGraphRestAPI -Scope CurrentUser
+Import-Module MSGraphRestAPI
+Get-Command -Module MSGraphRestAPI
+```
+
+To use a copy from GitHub instead, copy the `MSGraphRestAPI` folder from the repository into one of your module folders:
+
+| PowerShell | Folder |
+| --- | --- |
+| PowerShell 7 | `$HOME\Documents\PowerShell\Modules\MSGraphRestAPI` |
+| Windows PowerShell 5.1 | `$HOME\Documents\WindowsPowerShell\Modules\MSGraphRestAPI` |
+
+## Sign in
+
+MSGraphRestAPI uses the connection made by MSGraphRequest, so sign in with `Connect-MSGraphRequest` first.
+
+```powershell
+# Interactive sign-in
+Connect-MSGraphRequest -TenantId contoso.onmicrosoft.com
+
+# App registration with a client secret (unattended scripts)
+Connect-MSGraphRequest -TenantId $TenantId -ClientId $ClientId -ClientSecret $ClientSecret
+```
+
+Run `Get-Help Connect-MSGraphRequest -Full` for device code, certificate and managed identity sign-in.
+The token is refreshed automatically while you work.
+
+## Permissions
+
+Grant Microsoft Graph permissions (delegated or application) to the account or app registration you sign in with. The [Permissions](permissions) page lists the least privileged permission for every command, and each command's page has the full table from Microsoft Learn, with higher privileged options and the Entra roles needed for delegated sign-in.
+
+For read-only use, these cover every Get command:
+
+- `User.Read.All`
+- `GroupMember.Read.All`
+- `Device.Read.All`
+- `DeviceManagementManagedDevices.Read.All`
+- `DeviceManagementServiceConfig.Read.All`
+
+## Things that work the same everywhere
+
+- **Paging is automatic.** A query without `-Top` returns every match.
+- **`-Property`** picks the properties to return (Graph's `$select`).
+- **`-APIVersion Beta`** switches to the beta endpoint, which often returns more properties.
+- **`-Verbose`** shows the exact Graph URL each command calls, which is handy when a filter doesn't do what you expect.
+- **Names:** name parameters take an exact name, or a name ending in `*` to match the start (`'LAPTOP-*'`). Use `-Search` to match text anywhere in a name.
+- **Advanced queries:** `-Search`, and filters using `endsWith`, `ne` or `not`, need Graph's advanced query mode. The commands turn it on for `-Search`; add `-AdvancedQuery` when you write such a `-Filter` yourself.
+- **Not found:** a lookup that fails, such as a user that doesn't exist, shows a warning from MSGraphRequest and returns nothing.
+
+<!-- https://andyval.github.io/MSGraphRestAPI/permissions -->
+# Permissions
+
+The least privileged Microsoft Graph permission for each command, from the API pages on Microsoft Learn. Each command's page has the full table, with higher privileged options and any Entra roles needed for delegated sign-in.
+
+Personal Microsoft accounts are not supported by any of these commands except where a command's page says so.
+
+| Command | Request | Delegated (work or school account) | Application |
+| --- | --- | --- | --- |
+| [Get-MSGRUser](commands/get-msgruser#permissions) | `GET /users/{id}` | User.Read | User.Read.All |
+| [Get-MSGRUser](commands/get-msgruser#permissions) | `GET /users (-Filter, -Search)` | User.ReadBasic.All | User.Read.All |
+| [New-MSGRUser](commands/new-msgruser#permissions) | `POST /users` | User.Create | User.Create |
+| [Set-MSGRUser](commands/set-msgruser#permissions) | `PATCH /users/{id}` | User.ReadUpdate.All | User.ReadUpdate.All |
+| [Set-MSGRUser](commands/set-msgruser#permissions) | `POST /users/{id}/revokeSignInSessions (-RevokeSessions)` | User.RevokeSessions.All | User.RevokeSessions.All |
+| [Remove-MSGRUser](commands/remove-msgruser#permissions) | `DELETE /users/{id}` | User.ReadWrite.All | User.ReadWrite.All |
+| [Get-MSGRGroup](commands/get-msgrgroup#permissions) | `GET /groups/{id}` | Group-NestingSupport.ReadWrite.All | Group-NestingSupport.ReadWrite.All |
+| [Get-MSGRGroup](commands/get-msgrgroup#permissions) | `GET /groups (-DisplayName, -Filter, -Search)` | Group-NestingSupport.ReadWrite.All | Group-NestingSupport.ReadWrite.All |
+| [Get-MSGRGroupMember](commands/get-msgrgroupmember#permissions) | `GET /groups/{id}/members` | GroupMember.ReadBasic.All | GroupMember.ReadBasic.All |
+| [Get-MSGRGroupMember](commands/get-msgrgroupmember#permissions) | `GET /groups/{id}/transitiveMembers (-Transitive)` | GroupMember.ReadBasic.All | GroupMember.ReadBasic.All |
+| [Add-MSGRGroupMember](commands/add-msgrgroupmember#permissions) | `POST /groups/{id}/members/$ref` | GroupMember.ReadWrite.All (more for some member types) | GroupMember.ReadWrite.All (more for some member types) |
+| [Remove-MSGRGroupMember](commands/remove-msgrgroupmember#permissions) | `DELETE /groups/{id}/members/{memberId}/$ref` | GroupMember.ReadWrite.All | GroupMember.ReadWrite.All |
+| [Get-MSGREntraDevice](commands/get-msgrentradevice#permissions) | `GET /devices/{id}` | Device.Read.All | Device.Read.All |
+| [Get-MSGREntraDevice](commands/get-msgrentradevice#permissions) | `GET /devices (-DisplayName, -DeviceId, -Filter, -Search)` | Device.Read.All | Device.Read.All |
+| [Remove-MSGREntraDevice](commands/remove-msgrentradevice#permissions) | `DELETE /devices/{id}` | Directory.AccessAsUser.All | Device.ReadWrite.All |
+| [Get-MSGRIntuneDevice](commands/get-msgrintunedevice#permissions) | `GET /deviceManagement/managedDevices` | DeviceManagementManagedDevices.Read.All | DeviceManagementManagedDevices.Read.All |
+| [Remove-MSGRIntuneDevice](commands/remove-msgrintunedevice#permissions) | `DELETE /deviceManagement/managedDevices/{id}` | DeviceManagementManagedDevices.ReadWrite.All | DeviceManagementManagedDevices.ReadWrite.All |
+| [Get-MSGRAutopilotDevice](commands/get-msgrautopilotdevice#permissions) | `GET /deviceManagement/windowsAutopilotDeviceIdentities` | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.Read.All |
+| [Import-MSGRAutopilotDevice](commands/import-msgrautopilotdevice#permissions) | `POST /deviceManagement/importedWindowsAutopilotDeviceIdentities` | DeviceManagementServiceConfig.ReadWrite.All | DeviceManagementServiceConfig.ReadWrite.All |
+| [Get-MSGRAutopilotImportStatus](commands/get-msgrautopilotimportstatus#permissions) | `GET /deviceManagement/importedWindowsAutopilotDeviceIdentities` | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.Read.All |
+| [Get-MSGRAutopilotProfileStatus](commands/get-msgrautopilotprofilestatus#permissions) | `GET beta /deviceManagement/windowsAutopilotDeviceIdentities` | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.Read.All |
+| [Remove-MSGRAutopilotDevice](commands/remove-msgrautopilotdevice#permissions) | `DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id}` | DeviceManagementServiceConfig.ReadWrite.All | DeviceManagementServiceConfig.ReadWrite.All |
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgruser -->
+# Get-MSGRUser
+
+Gets Entra ID (Azure AD) users. Replacement for Get-MgUser.
+
+## Syntax
+
+```powershell
+Get-MSGRUser [-Filter <string>] [-Search <string>] [-Property <string[]>] [-Top <int>] [-AdvancedQuery] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRUser [-UserId] <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /users or GET /users/{id} through MSGraphRequest.
+Requires the User.Read.All permission (or Directory.Read.All).
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.Read | User.ReadWrite, User.ReadBasic.All, User.Read.All, User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | User.Read | User.ReadWrite |
+| Application | User.Read.All | User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+- *User.Read* only covers the signed-in user. To read other users, use *User.ReadBasic.All* (basic properties only) or *User.Read.All*.
+
+**`GET /users (-Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadBasic.All | User.Read.All, User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.Read.All | User.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-UserId` | String | Yes | Value, By property name | `Id`, `UserPrincipalName`, `UPN` | Object ID or user principal name. Accepts pipeline input by property name (Id, UserPrincipalName). |
+| `-Filter` | String | No |  |  | Raw OData filter, e.g. "department eq 'IT'" or "accountEnabled eq false". |
+| `-Search` | String | No |  |  | Text to search for. 'john' searches displayName, mail and userPrincipalName. Use 'property:value' to search one property, e.g. 'mail:john'. |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select), e.g. id,displayName,userPrincipalName,accountEnabled. |
+| `-Top` | Int32 | No |  |  | Return at most this many users. |
+| `-AdvancedQuery` | Switch | No |  |  | Sends ConsistencyLevel: eventual with the filter. Needed for filters such as endsWith, ne or not. -Search turns this on by itself. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Get a user by user principal name
+
+```powershell
+Get-MSGRUser -UserId jane.doe@contoso.com
+```
+
+### Example 2: Search users by name, mail or UPN
+
+```powershell
+Get-MSGRUser -Search 'jane' -Property id,displayName,userPrincipalName
+```
+
+### Example 3: List users whose mail ends with a domain
+
+```powershell
+Get-MSGRUser -Filter "endsWith(mail,'@contoso.com')" -AdvancedQuery
+```
+
+### Example 4: List up to 50 disabled accounts
+
+```powershell
+Get-MSGRUser -Filter "accountEnabled eq false" -Top 50
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/new-msgruser -->
+# New-MSGRUser
+
+Creates Entra ID (Azure AD) users. Replacement for New-MgUser.
+
+## Syntax
+
+```powershell
+New-MSGRUser [-DisplayName] <string> [-UserPrincipalName] <string> [-MailNickname <string>] [-Password <securestring>] [-ForceChangePasswordNextSignIn <bool>] [-AccountEnabled <bool>] [-GivenName <string>] [-Surname <string>] [-JobTitle <string>] [-Department <string>] [-CompanyName <string>] [-OfficeLocation <string>] [-EmployeeId <string>] [-MobilePhone <string>] [-UsageLocation <string>] [-AdditionalProperties <hashtable>] [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls POST /users through MSGraphRequest and returns the new user.
+If -Password is left out, a random 16-character password is generated and returned once, in the
+InitialPassword property of the output. Treat that output as a secret: hand the password over
+and don't write it to logs or files. Either way, the user must change the password at first
+sign-in unless -ForceChangePasswordNextSignIn $false is given.
+Accepts pipeline input by property name, so users can be created from a CSV with columns such as
+DisplayName, UserPrincipalName, GivenName, Surname, JobTitle, Department and UsageLocation.
+Set UsageLocation (a two-letter country code such as US) if the user will be given licenses.
+A user that can't be created writes an error and the next one is tried.
+Requires User.Create (least privileged) or User.ReadWrite.All.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /users`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-post-users?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.Create | User.ReadWrite.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.Create | User.ReadWrite.All, Directory.ReadWrite.All |
+
+- In delegated scenarios the signed-in user also needs an Entra role that can create users, such as User Administrator.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-DisplayName` | String | Yes | By property name | `Name` | Name shown in the directory, e.g. 'Jane Doe'. |
+| `-UserPrincipalName` | String | Yes | By property name | `UPN` | Sign-in name, e.g. jane.doe@contoso.com. The domain must be a verified domain in the tenant. |
+| `-MailNickname` | String | No | By property name |  | Mail alias. Defaults to the part of the UPN before the @. |
+| `-Password` | SecureString | No |  |  | Initial password as a SecureString, e.g. (Read-Host -AsSecureString). Leave out to generate one. |
+| `-ForceChangePasswordNextSignIn` | Boolean | No |  |  | Whether the user must change the password at first sign-in. Default $true. |
+| `-AccountEnabled` | Boolean | No |  |  | Whether the account can sign in. Default $true. |
+| `-GivenName` | String | No | By property name |  | First name. |
+| `-Surname` | String | No | By property name |  | Last name. |
+| `-JobTitle` | String | No | By property name |  | Job title. |
+| `-Department` | String | No | By property name |  | Department. |
+| `-CompanyName` | String | No | By property name |  | Company name. |
+| `-OfficeLocation` | String | No | By property name |  | Office location. |
+| `-EmployeeId` | String | No | By property name |  | Employee ID. |
+| `-MobilePhone` | String | No | By property name |  | Mobile phone number. |
+| `-UsageLocation` | String | No | By property name |  | Two-letter country code (ISO 3166), e.g. US. Needed before licenses can be assigned. |
+| `-AdditionalProperties` | Hashtable | No |  |  | Any other user properties as a hashtable, using Graph's names, e.g. @{ city = 'Chicago'; employeeType = 'Contractor' }. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Create a user with a generated password, which is shown in the output once
+
+```powershell
+New-MSGRUser -DisplayName 'Jane Doe' -UserPrincipalName jane.doe@contoso.com -UsageLocation US
+```
+
+### Example 2: Create a user with a password you type in
+
+```powershell
+New-MSGRUser -DisplayName 'Jane Doe' -UserPrincipalName jane.doe@contoso.com -Password (Read-Host -AsSecureString 'Password')
+```
+
+### Example 3: Create users from a CSV and list their generated passwords
+
+```powershell
+Import-Csv .\newhires.csv | New-MSGRUser | Select-Object UserPrincipalName, InitialPassword
+```
+
+### Example 4: Set properties that have no parameter of their own
+
+```powershell
+New-MSGRUser -DisplayName 'Jane Doe' -UserPrincipalName jane.doe@contoso.com -AdditionalProperties @{ employeeType = 'Contractor'; city = 'Chicago' }
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/set-msgruser -->
+# Set-MSGRUser
+
+Updates Entra ID (Azure AD) users: properties, enabled state, password, and sign-in sessions. Replacement for Update-MgUser.
+
+## Syntax
+
+```powershell
+Set-MSGRUser [-UserId] <string> [-DisplayName <string>] [-NewUserPrincipalName <string>] [-GivenName <string>] [-Surname <string>] [-JobTitle <string>] [-Department <string>] [-CompanyName <string>] [-OfficeLocation <string>] [-EmployeeId <string>] [-MobilePhone <string>] [-UsageLocation <string>] [-AccountEnabled <bool>] [-Password <securestring>] [-ForceChangePasswordNextSignIn <bool>] [-RevokeSessions] [-AdditionalProperties <hashtable>] [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls PATCH /users/{id} through MSGraphRequest with only the properties you give.
+-RevokeSessions also calls POST /users/{id}/revokeSignInSessions, which signs the user out of
+every app and device. Together with -AccountEnabled $false this covers the usual first offboarding steps.
+To clear a property, pass it in -AdditionalProperties with $null, e.g. @{ jobTitle = $null }.
+The user can be given by ID or UPN, or piped in from Get-MSGRUser. Only the user's identity is read
+from piped objects; the changes always come from the parameters.
+Returns one result per user: UserId, Status (Updated, NotFound or Failed), Changed (the properties
+sent), SessionsRevoked and Error.
+Requires User.ReadUpdate.All (least privileged) or User.ReadWrite.All. Resetting a password also needs
+User-PasswordProfile.ReadWrite.All, and -RevokeSessions needs User.RevokeSessions.All.
+Changing an administrator's account needs a higher role, such as Privileged Authentication Administrator.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`PATCH /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-update?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadUpdate.All | User.ReadWrite.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | User.ReadWrite | Not available. |
+| Application | User.ReadUpdate.All | User.ReadWrite.All, Directory.ReadWrite.All |
+
+- `-Password`: *User-PasswordProfile.ReadWrite.All* is the least privileged permission to update **passwordProfile**.
+- `-MobilePhone`: *User-Phone.ReadWrite.All* is the least privileged permission to update **mobilePhone** and **businessPhones**.
+- `-AccountEnabled`: *User.EnableDisableAccount.All* + *User.Read.All* is the least privileged combination to update **accountEnabled**.
+- Changing an administrator's password, phone or enabled state in delegated scenarios needs a higher role, such as Privileged Authentication Administrator.
+
+**`POST /users/{id}/revokeSignInSessions (-RevokeSessions)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-revokesigninsessions?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.RevokeSessions.All | AgentIdUser.ReadWrite.All, AgentIdUser.ReadWrite.IdentityParentedBy, Directory.ReadWrite.All, User.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.RevokeSessions.All | Not available. |
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-UserId` | String | Yes | Value, By property name | `Id`, `UserPrincipalName`, `UPN` | Object ID or user principal name. Accepts pipeline input (Id, UserPrincipalName). |
+| `-DisplayName` | String | No |  |  | New display name. |
+| `-NewUserPrincipalName` | String | No |  |  | New sign-in name (renames the account). |
+| `-GivenName` | String | No |  |  | First name. |
+| `-Surname` | String | No |  |  | Last name. |
+| `-JobTitle` | String | No |  |  | Job title. |
+| `-Department` | String | No |  |  | Department. |
+| `-CompanyName` | String | No |  |  | Company name. |
+| `-OfficeLocation` | String | No |  |  | Office location. |
+| `-EmployeeId` | String | No |  |  | Employee ID. |
+| `-MobilePhone` | String | No |  |  | Mobile phone number. |
+| `-UsageLocation` | String | No |  |  | Two-letter country code (ISO 3166), e.g. US. |
+| `-AccountEnabled` | Boolean | No |  |  | $false blocks sign-in, $true allows it again. |
+| `-Password` | SecureString | No |  |  | New password as a SecureString. The user must change it at next sign-in unless -ForceChangePasswordNextSignIn $false is given. |
+| `-ForceChangePasswordNextSignIn` | Boolean | No |  |  | Used with -Password. Default $true. |
+| `-RevokeSessions` | Switch | No |  |  | Signs the user out everywhere by invalidating refresh tokens and session cookies. |
+| `-AdditionalProperties` | Hashtable | No |  |  | Any other user properties as a hashtable, using Graph's names. $null clears a value. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Change a user's job title and department
+
+```powershell
+Set-MSGRUser -UserId jane.doe@contoso.com -JobTitle 'Senior Engineer' -Department 'IT'
+```
+
+### Example 2: Offboard a user: block sign-in and sign them out everywhere
+
+```powershell
+Set-MSGRUser -UserId jane.doe@contoso.com -AccountEnabled $false -RevokeSessions
+```
+
+### Example 3: Show which users would get a usage location, without changing them
+
+```powershell
+Get-MSGRUser -Filter "department eq 'Sales'" | Set-MSGRUser -UsageLocation US -WhatIf
+```
+
+### Example 4: Reset a password; the user changes it at next sign-in
+
+```powershell
+Set-MSGRUser -UserId jane.doe@contoso.com -Password (Read-Host -AsSecureString 'New password')
+```
+
+### Example 5: Clear a property
+
+```powershell
+Set-MSGRUser -UserId jane.doe@contoso.com -AdditionalProperties @{ mobilePhone = $null }
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/remove-msgruser -->
+# Remove-MSGRUser
+
+Deletes Entra ID (Azure AD) users. Replacement for Remove-MgUser.
+
+## Syntax
+
+```powershell
+Remove-MSGRUser [-UserId] <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls DELETE /users/{id} through MSGraphRequest.
+Deleted users stay in Entra's deleted users list for 30 days and can be restored there
+(Entra admin center > Users > Deleted users) with their group memberships and licenses.
+After 30 days they are gone for good.
+The user can be given by ID or UPN, or piped in from Get-MSGRUser. Wildcards are not accepted;
+to remove many users, pipe them in from Get-MSGRUser so you can check the list first.
+Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
+Returns one result per user: UserId, DisplayName, Status (Removed, NotFound or Failed) and Error.
+Requires User.ReadWrite.All. Deleting an administrator needs a higher role, such as
+Privileged Authentication Administrator.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /users/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/user-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | User.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | User.ReadWrite.All | Not available. |
+
+- In delegated scenarios the signed-in user needs the User Administrator or Privileged Authentication Administrator role.
+- To delete users who hold privileged admin roles in delegated scenarios, the app needs *Directory.AccessAsUser.All* and the signed-in user a higher admin role.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-UserId` | String | Yes | Value, By property name | `Id`, `UserPrincipalName`, `UPN` | Object ID or user principal name. Accepts pipeline input (Id, UserPrincipalName). |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Delete a user, after confirming
+
+```powershell
+Remove-MSGRUser -UserId jane.doe@contoso.com
+```
+
+### Example 2: Show which disabled users would be deleted, without deleting them
+
+```powershell
+Get-MSGRUser -Filter "accountEnabled eq false and department eq 'Former Employees'" | Remove-MSGRUser -WhatIf
+```
+
+### Example 3: Delete the users listed by UPN in a text file, without prompting
+
+```powershell
+Get-Content .\leavers.txt | Remove-MSGRUser -Confirm:$false
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrgroup -->
+# Get-MSGRGroup
+
+Gets Entra ID (Azure AD) groups, by ID or by name. Replacement for Get-MgGroup.
+
+## Syntax
+
+```powershell
+Get-MSGRGroup [[-DisplayName] <string>] [-Search <string>] [-Filter <string>] [-Property <string[]>] [-Top <int>] [-AdvancedQuery] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRGroup -GroupId <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /groups or GET /groups/{id} through MSGraphRequest.
+Requires Group.ReadBasic.All, GroupMember.Read.All or Group.Read.All.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /groups/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Group-NestingSupport.ReadWrite.All | Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group-XTenantIdentitySync.Read.All, Group.ManageProtection.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Group-NestingSupport.ReadWrite.All | Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group-XTenantIdentitySync.Read.All, Group.ManageProtection.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All |
+
+**`GET /groups (-DisplayName, -Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Group-NestingSupport.ReadWrite.All | Group.ReadBasic.All, Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group.ManageProtection.All, Group.Read.All, Group.ReadWrite.All, GroupMember.Read.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Group-NestingSupport.ReadWrite.All | Group.ReadBasic.All, Directory.Read.All, Directory.ReadWrite.All, Group-PreferredDataLocation.ReadWrite.All, Group.ManageProtection.All, Group.Read.All, Group.ReadWrite.All, GroupMember.Read.All |
+
+- Microsoft lists *Group-NestingSupport.ReadWrite.All* first. For read-only use, *Group.ReadBasic.All* or *GroupMember.Read.All* is enough to look groups up.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-GroupId` | String | Yes | By property name | `Id` | Object ID of the group. Accepts pipeline input by property name (Id). |
+| `-DisplayName` | String | No |  | `Name` | Exact group name, or a name ending in '*' to match the start of the name ('Intune-*'). |
+| `-Search` | String | No |  |  | Finds groups whose name contains these words, e.g. 'autopilot'. Use 'property:value' to search another property, e.g. 'description:pilot'. |
+| `-Filter` | String | No |  |  | Raw OData filter, e.g. "securityEnabled eq true". |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select). |
+| `-Top` | Int32 | No |  |  | Return at most this many groups. |
+| `-AdvancedQuery` | Switch | No |  |  | Sends ConsistencyLevel: eventual with the filter (for endsWith, ne, not and similar). |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Get a group by its exact name
+
+```powershell
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'
+```
+
+### Example 2: List groups whose names start with a prefix
+
+```powershell
+Get-MSGRGroup -DisplayName 'SG-Intune-*' -Property id,displayName,membershipRule
+```
+
+### Example 3: Find groups whose names contain a word
+
+```powershell
+Get-MSGRGroup -Search 'autopilot'
+```
+
+### Example 4: List the members of a group found by name
+
+```powershell
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrgroupmember -->
+# Get-MSGRGroupMember
+
+Gets the members of an Entra ID group. Replacement for Get-MgGroupMember.
+
+## Syntax
+
+```powershell
+Get-MSGRGroupMember [-GroupId] <string> [-Transitive] [-MemberType <string>] [-Property <string[]>] [-Top <int>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /groups/{id}/members (or /transitiveMembers with -Transitive).
+Each result gets a MemberType property (user, device, group, servicePrincipal...).
+Requires GroupMember.ReadBasic.All (least privileged) or GroupMember.Read.All, plus User/Device read permissions to see member details.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /groups/{id}/members`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list-members?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+
+- Members of groups with hidden membership are only returned in delegated scenarios to a user with a role such as User Administrator or Exchange Administrator.
+
+**`GET /groups/{id}/transitiveMembers (-Transitive)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-list-transitivemembers?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadBasic.All | Directory.Read.All, Group.Read.All, Group.ReadBasic.All, Group.ReadWrite.All, GroupMember.Read.All, GroupMember.ReadWrite.All |
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-GroupId` | String | Yes | Value, By property name | `Id` | Object ID of the group. Accepts pipeline input from Get-MSGRGroup. |
+| `-Transitive` | Switch | No |  |  | Include members of nested groups. |
+| `-MemberType` | String | No |  |  | Only return members of this type. Allowed values: `user`, `device`, `group`, `servicePrincipal`, `orgContact`. |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select). |
+| `-Top` | Int32 | No |  |  | Return at most this many members. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: List only the devices in a group found by name
+
+```powershell
+Get-MSGRGroup -DisplayName 'SG-Intune-Pilot' | Get-MSGRGroupMember -MemberType device
+```
+
+### Example 2: List all members, including members of nested groups
+
+```powershell
+Get-MSGRGroupMember -GroupId 00000000-0000-0000-0000-000000000000 -Transitive
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/add-msgrgroupmember -->
+# Add-MSGRGroupMember
+
+Adds users, devices, groups or service principals to an Entra ID group. Replacement for New-MgGroupMember.
+
+## Syntax
+
+```powershell
+Add-MSGRGroupMember [-GroupId] <string> [-MemberId] <string[]> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls POST /groups/{id}/members/$ref through MSGraphRequest, once per member.
+Members are directory object IDs. The easiest way to get them is to pipe in objects from
+Get-MSGRUser, Get-MSGREntraDevice, Get-MSGRGroup or Get-MSGRGroupMember.
+Note that for devices this is the Entra object ID (the 'id' from Get-MSGREntraDevice), not the
+deviceId or the Intune device ID.
+A member that is already in the group is reported as AlreadyMember, not as an error.
+Members cannot be added to dynamic groups or to groups that are synced from on-premises AD;
+Graph rejects those and the result shows the reason.
+Returns one result per member: GroupId, MemberId, Status (Added, AlreadyMember or Failed) and Error.
+Requires the GroupMember.ReadWrite.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /groups/{id}/members/$ref`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-post-members?view=graph-rest-1.0))
+
+| Member type | Delegated (work or school account) | Application |
+| --- | --- | --- |
+| User | GroupMember.ReadWrite.All | GroupMember.ReadWrite.All |
+| Group | GroupMember.ReadWrite.All | GroupMember.ReadWrite.All |
+| Device | GroupMember.ReadWrite.All and Device.Read.All | GroupMember.ReadWrite.All and Device.ReadWrite.All |
+| Service principal | GroupMember.ReadWrite.All and Application.ReadWrite.All | GroupMember.ReadWrite.All and Application.ReadWrite.All |
+| Organizational contact | GroupMember.ReadWrite.All and OrgContact.Read.All | GroupMember.ReadWrite.All and OrgContact.Read.All |
+
+- Personal Microsoft accounts are not supported.
+- In delegated scenarios the signed-in user also needs a role such as Groups Administrator, Identity Governance Administrator or User Administrator (these roles do not cover role-assignable groups).
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-GroupId` | String | Yes |  |  | Object ID of the group to add members to. |
+| `-MemberId` | String[] | Yes | Value, By property name | `Id`, `ObjectId`, `DirectoryObjectId` | Object ID of each member to add. Accepts pipeline input by property name (id), so objects from the Get-MSGR* commands can be piped in directly. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Add a user to a group found by name
+
+```powershell
+$Group = Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'; Get-MSGRUser -UserId 'jane.doe@contoso.com' | Add-MSGRGroupMember -GroupId $Group.id
+```
+
+### Example 2: Show which devices would be added, without adding them
+
+```powershell
+Get-MSGREntraDevice -DisplayName 'LAPTOP-*' | Add-MSGRGroupMember -GroupId $Group.id -WhatIf
+```
+
+### Example 3: Add every user listed in a CSV of UPNs
+
+```powershell
+Import-Csv .\users.csv | ForEach-Object { Get-MSGRUser -UserId $_.UserPrincipalName } | Add-MSGRGroupMember -GroupId $Group.id
+```
+
+### Example 4: Add members by object ID
+
+```powershell
+Add-MSGRGroupMember -GroupId $Group.id -MemberId '11111111-2222-3333-4444-555555555555', '66666666-7777-8888-9999-000000000000'
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/remove-msgrgroupmember -->
+# Remove-MSGRGroupMember
+
+Removes users, devices, groups or service principals from an Entra ID group. Replacement for Remove-MgGroupMemberByRef.
+
+## Syntax
+
+```powershell
+Remove-MSGRGroupMember [-GroupId] <string> [-MemberId] <string[]> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls DELETE /groups/{id}/members/{memberId}/$ref through MSGraphRequest, once per member.
+This only removes the membership; the user, device or group itself is not deleted.
+Members are directory object IDs. The easiest way to get them is to pipe in objects from
+Get-MSGRGroupMember, Get-MSGRUser or Get-MSGREntraDevice. For devices this is the Entra object
+ID (the 'id' from Get-MSGREntraDevice), not the deviceId or the Intune device ID.
+A member that is not in the group is reported as NotMember, not as an error.
+Members cannot be removed from dynamic groups or from groups synced from on-premises AD;
+Graph rejects those and the result shows the reason.
+Returns one result per member: GroupId, MemberId, Status (Removed, NotMember or Failed) and Error.
+Supports -WhatIf and -Confirm. Requires the GroupMember.ReadWrite.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /groups/{id}/members/{memberId}/$ref`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/group-delete-members?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | GroupMember.ReadWrite.All | Directory.ReadWrite.All, Group.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | GroupMember.ReadWrite.All | Directory.ReadWrite.All, Group.ReadWrite.All |
+
+- In delegated scenarios the signed-in user also needs a role such as Groups Administrator, Identity Governance Administrator or User Administrator (these roles do not cover role-assignable groups).
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-GroupId` | String | Yes |  |  | Object ID of the group to remove members from. |
+| `-MemberId` | String[] | Yes | Value, By property name | `Id`, `ObjectId`, `DirectoryObjectId` | Object ID of each member to remove. Accepts pipeline input by property name (id), so objects from the Get-MSGR* commands can be piped in directly. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Remove a user from a group found by name
+
+```powershell
+$Group = Get-MSGRGroup -DisplayName 'SG-Intune-Pilot'; Get-MSGRUser -UserId 'jane.doe@contoso.com' | Remove-MSGRGroupMember -GroupId $Group.id
+```
+
+### Example 2: Show which devices would be removed from a group, without removing them
+
+```powershell
+Get-MSGRGroupMember -GroupId $Group.id -MemberType device | Remove-MSGRGroupMember -GroupId $Group.id -WhatIf
+```
+
+### Example 3: Remove a device, asking for confirmation first
+
+```powershell
+Get-MSGREntraDevice -DisplayName 'LAPTOP-12345' | Remove-MSGRGroupMember -GroupId $Group.id -Confirm
+```
+
+### Example 4: Remove a member by object ID
+
+```powershell
+Remove-MSGRGroupMember -GroupId $Group.id -MemberId '11111111-2222-3333-4444-555555555555'
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrentradevice -->
+# Get-MSGREntraDevice
+
+Gets Entra ID (Azure AD) device objects. Replacement for Get-MgDevice.
+
+## Syntax
+
+```powershell
+Get-MSGREntraDevice [[-DisplayName] <string>] [-OperatingSystem <string>] [-Search <string>] [-Filter <string>] [-Property <string[]>] [-Top <int>] [-AdvancedQuery] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGREntraDevice -Id <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGREntraDevice -DeviceId <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /devices or GET /devices/{id} through MSGraphRequest.
+Requires the Device.Read.All permission.
+Note: Entra has two IDs per device. -Id is the directory object ID; -DeviceId is the
+device ID that Intune shows as "Azure AD Device ID".
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /devices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-get?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Device.Read.All | Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.Read.All | Device.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+**`GET /devices (-DisplayName, -DeviceId, -Filter, -Search)`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Device.Read.All | Directory.Read.All, Directory.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.Read.All | Device.ReadWrite.All, Directory.Read.All, Directory.ReadWrite.All |
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-Id` | String | Yes | By property name | `ObjectId` | Directory object ID. Accepts pipeline input by property name. |
+| `-DeviceId` | String | Yes |  | `AzureADDeviceId` | The device's deviceId (Intune's azureADDeviceId). |
+| `-DisplayName` | String | No |  | `Name`, `DeviceName` | Exact device name, or a name ending in '*' to match the start ('LAPTOP-*'). |
+| `-OperatingSystem` | String | No |  |  | e.g. Windows, iOS, Android, MacMDM. |
+| `-Search` | String | No |  |  | Finds devices whose name contains this text. |
+| `-Filter` | String | No |  |  | Raw OData filter, e.g. "accountEnabled eq false" or "trustType eq 'AzureAd'". |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select). |
+| `-Top` | Int32 | No |  |  | Return at most this many devices. |
+| `-AdvancedQuery` | Switch | No |  |  | Sends ConsistencyLevel: eventual with the filter (for endsWith, ne, not and similar). |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Get an Entra device by its exact name
+
+```powershell
+Get-MSGREntraDevice -DisplayName 'LAPTOP-12345'
+```
+
+### Example 2: Get the Entra device that matches an Intune device
+
+```powershell
+Get-MSGREntraDevice -DeviceId (Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345').azureADDeviceId
+```
+
+### Example 3: List disabled Windows devices
+
+```powershell
+Get-MSGREntraDevice -OperatingSystem Windows -Filter "accountEnabled eq false"
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/remove-msgrentradevice -->
+# Remove-MSGREntraDevice
+
+Deletes device objects from Entra ID. Replacement for Remove-MgDevice.
+
+## Syntax
+
+```powershell
+Remove-MSGREntraDevice -Id <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGREntraDevice -DeviceId <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGREntraDevice [-DisplayName] <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls DELETE /devices/{id} (or /devices(deviceId='...')) through MSGraphRequest.
+This deletes the Entra device object, which also removes it from every group and stops the
+device from signing in to Entra ID. Deleted devices cannot be restored, so consider disabling
+a device first if you are unsure.
+Devices registered in Windows Autopilot usually have to be deregistered first
+(Remove-MSGRAutopilotDevice); otherwise Entra refuses and the result shows Graph's reason.
+Devices can be given by object ID, Entra deviceId, exact display name, or piped in from
+Get-MSGREntraDevice. Objects piped from Get-MSGRIntuneDevice are matched by their azureADDeviceId.
+Name lookups that match more than one device remove each match, with a separate confirmation for
+each. Wildcards are not accepted; pipe devices from Get-MSGREntraDevice to remove many.
+Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
+Returns one result per device: DisplayName, DeviceId, Id, Status (Removed, NotFound or Failed) and Error.
+Requires Device.ReadWrite.All (application) or Directory.AccessAsUser.All (delegated). Delegated sign-in
+also needs the Intune Administrator, Windows 365 Administrator or Cloud Device Administrator role.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /devices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/device-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | Directory.AccessAsUser.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | Device.ReadWrite.All | Not available. |
+
+- In delegated scenarios the signed-in user also needs the Intune Administrator, Windows 365 Administrator or Cloud Device Administrator role.
+- `-DisplayName` first looks the device up with GET /devices (see [Get-MSGREntraDevice](get-msgrentradevice#permissions)); *Device.ReadWrite.All* covers that.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-Id` | String | Yes | By property name | `ObjectId` | Directory object ID of the device. Accepts pipeline input by property name. |
+| `-DeviceId` | String | Yes |  | `AzureADDeviceId` | The device's Entra deviceId (Intune's azureADDeviceId). Objects piped from Get-MSGRIntuneDevice are matched this way automatically. |
+| `-DisplayName` | String | Yes |  | `Name`, `DeviceName` | Exact device name. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Delete an Entra device by name, after confirming
+
+```powershell
+Remove-MSGREntraDevice -DisplayName 'LAPTOP-12345'
+```
+
+### Example 2: Show which Entra device belongs to an Intune device and would be deleted
+
+```powershell
+Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE' | Remove-MSGREntraDevice -WhatIf
+```
+
+### Example 3: Delete every disabled device without prompting
+
+```powershell
+Get-MSGREntraDevice -Filter "accountEnabled eq false" | Remove-MSGREntraDevice -Confirm:$false
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrintunedevice -->
+# Get-MSGRIntuneDevice
+
+Gets Intune managed devices. Replacement for Get-MgDeviceManagementManagedDevice.
+
+## Syntax
+
+```powershell
+Get-MSGRIntuneDevice [[-DeviceName] <string>] [-SerialNumber <string>] [-UserPrincipalName <string>] [-AzureADDeviceId <string>] [-OperatingSystem <string>] [-Filter <string>] [-Property <string[]>] [-Top <int>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRIntuneDevice -ManagedDeviceId <string> [-Property <string[]>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /deviceManagement/managedDevices through MSGraphRequest.
+Requires the DeviceManagementManagedDevices.Read.All permission.
+The parameters are combined with 'and', so -UserPrincipalName with -OperatingSystem returns
+that user's devices on that platform.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /deviceManagement/managedDevices`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-devices-manageddevice-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementManagedDevices.Read.All | DeviceManagementManagedDevices.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementManagedDevices.Read.All | DeviceManagementManagedDevices.ReadWrite.All |
+
+- GET /deviceManagement/managedDevices/{id} (-ManagedDeviceId) needs the same permissions.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-ManagedDeviceId` | String | Yes | By property name | `Id` | Intune device ID. Accepts pipeline input by property name (Id). |
+| `-DeviceName` | String | No |  | `Name` | Exact device name, or a name ending in '*' to match the start ('LAPTOP-*'). |
+| `-SerialNumber` | String | No |  | `Serial` | Device serial number. |
+| `-UserPrincipalName` | String | No |  | `UPN` | Primary user's UPN. |
+| `-AzureADDeviceId` | String | No |  |  | The Entra deviceId of the device. |
+| `-OperatingSystem` | String | No |  |  | e.g. Windows, iOS, Android, macOS. |
+| `-Filter` | String | No |  |  | Raw OData filter, e.g. "complianceState eq 'noncompliant'". |
+| `-Property` | String[] | No |  | `Select` | Properties to return ($select). |
+| `-Top` | Int32 | No |  |  | Return at most this many devices. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Beta returns extra properties such as hardware details. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Get an Intune device by its exact name
+
+```powershell
+Get-MSGRIntuneDevice -DeviceName 'LAPTOP-12345'
+```
+
+### Example 2: Find an Intune device by serial number
+
+```powershell
+Get-MSGRIntuneDevice -SerialNumber 'PF3ABCDE'
+```
+
+### Example 3: List a user's Windows devices
+
+```powershell
+Get-MSGRIntuneDevice -UserPrincipalName jane.doe@contoso.com -OperatingSystem Windows
+```
+
+### Example 4: List noncompliant devices with only a few properties
+
+```powershell
+Get-MSGRIntuneDevice -Filter "complianceState eq 'noncompliant'" -Property deviceName,userPrincipalName,lastSyncDateTime
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/remove-msgrintunedevice -->
+# Remove-MSGRIntuneDevice
+
+Deletes devices from Intune. Replacement for Remove-MgDeviceManagementManagedDevice.
+
+## Syntax
+
+```powershell
+Remove-MSGRIntuneDevice -ManagedDeviceId <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGRIntuneDevice [-DeviceName] <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGRIntuneDevice -SerialNumber <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGRIntuneDevice -AzureADDeviceId <string> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls DELETE /deviceManagement/managedDevices/{id} through MSGraphRequest.
+This removes the device record from Intune. It does not wipe or retire the device; if the
+device is still enrolled it will check in and come back. The Autopilot registration and the
+Entra device object are not touched (see Remove-MSGRAutopilotDevice and Remove-MSGREntraDevice).
+Devices can be given by Intune ID, exact device name, serial number, or piped in from
+Get-MSGRIntuneDevice. Objects piped from Get-MSGREntraDevice are matched by their Entra deviceId.
+Name and serial lookups that match more than one device remove each match, with a separate
+confirmation for each. Wildcards are not accepted; to remove many devices, pipe them in from
+Get-MSGRIntuneDevice so you can check the list first.
+Asks for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
+Returns one result per device: DeviceName, SerialNumber, Id, Status (Removed, NotFound or Failed) and Error.
+Requires the DeviceManagementManagedDevices.ReadWrite.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /deviceManagement/managedDevices/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-devices-manageddevice-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementManagedDevices.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementManagedDevices.ReadWrite.All | Not available. |
+
+- Lookups by name, serial number or Entra deviceId are covered by the same permission.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-ManagedDeviceId` | String | Yes | By property name | `Id` | Intune device ID. Accepts pipeline input by property name (id). |
+| `-DeviceName` | String | Yes |  |  | Exact device name. |
+| `-SerialNumber` | String | Yes |  | `Serial` | Exact serial number. |
+| `-AzureADDeviceId` | String | Yes |  |  | The Entra deviceId of the device. Objects piped from Get-MSGREntraDevice are matched this way automatically. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Delete a device from Intune by name, after confirming
+
+```powershell
+Remove-MSGRIntuneDevice -DeviceName 'LAPTOP-12345'
+```
+
+### Example 2: Show which stale devices would be deleted, without deleting them
+
+```powershell
+Get-MSGRIntuneDevice -Filter "lastSyncDateTime le 2026-06-01T00:00:00Z" | Remove-MSGRIntuneDevice -WhatIf
+```
+
+### Example 3: Delete a device by serial number without prompting
+
+```powershell
+Remove-MSGRIntuneDevice -SerialNumber 'PF3ABCDE' -Confirm:$false
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrautopilotdevice -->
+# Get-MSGRAutopilotDevice
+
+Gets Windows Autopilot device identities.
+Replacement for Get-MgDeviceManagementWindowsAutopilotDeviceIdentity.
+
+## Syntax
+
+```powershell
+Get-MSGRAutopilotDevice [[-SerialNumber] <string>] [-GroupTag <string>] [-Filter <string>] [-Top <int>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRAutopilotDevice -Id <string> [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /deviceManagement/windowsAutopilotDeviceIdentities through MSGraphRequest.
+Requires the DeviceManagementServiceConfig.Read.All permission.
+The Autopilot API only supports contains() filters on a few properties, so serial number is
+filtered by Graph and the group tag is filtered locally after download.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /deviceManagement/windowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+
+- GET /deviceManagement/windowsAutopilotDeviceIdentities/{id} (-Id) needs the same permissions.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-Id` | String | Yes | By property name |  | Autopilot device identity ID. Accepts pipeline input by property name. |
+| `-SerialNumber` | String | No |  | `Serial` | Serial number. Exact match by default; use '*' wildcards for partial matches ('PF3*'). |
+| `-GroupTag` | String | No |  | `OrderIdentifier` | Group tag (order identifier). Exact match by default; '*' wildcards are allowed ('Kiosk*'). |
+| `-Filter` | String | No |  |  | Raw OData filter passed to Graph, e.g. "contains(model,'Surface')". |
+| `-Top` | Int32 | No |  |  | Return at most this many devices. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Find an Autopilot device by serial number
+
+```powershell
+Get-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE'
+```
+
+### Example 2: List Autopilot devices with a group tag
+
+```powershell
+Get-MSGRAutopilotDevice -GroupTag 'Kiosk'
+```
+
+### Example 3: Count Autopilot devices per group tag
+
+```powershell
+Get-MSGRAutopilotDevice | Group-Object groupTag | Select-Object Name, Count
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/import-msgrautopilotdevice -->
+# Import-MSGRAutopilotDevice
+
+Imports a device into Windows Autopilot from its serial number and hardware hash.
+
+Also available as `Add-MSGRAutopilotDevice`.
+
+## Syntax
+
+```powershell
+Import-MSGRAutopilotDevice [-SerialNumber] <string> [-HardwareHash] <string> [-GroupTag <string>] [-AssignedUserPrincipalName <string>] [-ProductKey <string>] [-Wait] [-WaitForProfile] [-TimeoutMinutes <int>] [-ProfileTimeoutMinutes <int>] [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls POST /deviceManagement/importedWindowsAutopilotDeviceIdentities through MSGraphRequest, once per device.
+Accepts pipeline input from Import-Csv, so the CSV made by Get-WindowsAutopilotInfo
+(columns 'Device Serial Number', 'Windows Product ID', 'Hardware Hash', 'Group Tag' and
+'Assigned User') can be piped in as it is.
+Returns the import status of each device. Use -Wait to keep checking until every import is
+complete or has failed, or check later with Get-MSGRAutopilotImportStatus.
+Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
+Also available as Add-MSGRAutopilotDevice, to pair with Get-MSGRAutopilotDevice and Remove-MSGRAutopilotDevice.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`POST /deviceManagement/importedWindowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-importedwindowsautopilotdeviceidentity-create?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+
+- `-Wait` and `-WaitForProfile` also read the import status and the Autopilot record; *DeviceManagementServiceConfig.ReadWrite.All* covers those.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-SerialNumber` | String | Yes | By property name | `Serial`, `Device Serial Number` | Serial number of the device. |
+| `-HardwareHash` | String | Yes | By property name | `Hash`, `Hardware Hash`, `HardwareIdentifier` | The device's hardware hash (base64), as collected by Get-WindowsAutopilotInfo. |
+| `-GroupTag` | String | No | By property name | `Group Tag`, `OrderIdentifier` | Optional group tag (order identifier) to set on the device. |
+| `-AssignedUserPrincipalName` | String | No | By property name | `Assigned User`, `AssignedUser` | Optional UPN of the user to assign to the device. |
+| `-ProductKey` | String | No | By property name | `Windows Product ID` | Optional Windows product key or product ID. |
+| `-Wait` | Switch | No |  |  | Keep checking every 30 seconds until every import is complete or has failed. |
+| `-WaitForProfile` | Switch | No |  |  | After the import completes, also wait until each device has its Autopilot deployment profile assigned (for example by a dynamic group based on the group tag). Implies -Wait. Returns one combined object per device with both the import and the profile status. |
+| `-TimeoutMinutes` | Int32 | No |  |  | How long -Wait keeps checking for the import to finish. Default 30. |
+| `-ProfileTimeoutMinutes` | Int32 | No |  |  | How long -WaitForProfile keeps checking for the profile after the import finishes. Default 60. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Import one device with a group tag
+
+```powershell
+Import-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE' -HardwareHash $Hash -GroupTag 'Kiosk'
+```
+
+### Example 2: Import every device in a Get-WindowsAutopilotInfo CSV and wait for the results
+
+```powershell
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -Wait
+```
+
+### Example 3: Import a device and wait until its group tag gets it an Autopilot profile
+
+```powershell
+Import-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE' -HardwareHash $Hash -GroupTag 'Kiosk' -WaitForProfile
+```
+
+### Example 4: Show what would be imported, with one group tag for all devices, without importing
+
+```powershell
+Import-Csv .\hashes.csv | Import-MSGRAutopilotDevice -GroupTag 'Shared' -WhatIf
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrautopilotimportstatus -->
+# Get-MSGRAutopilotImportStatus
+
+Gets the import status of Windows Autopilot devices uploaded with Import-MSGRAutopilotDevice.
+
+## Syntax
+
+```powershell
+Get-MSGRAutopilotImportStatus [[-SerialNumber] <string>] [-ImportStatus <string>] [-APIVersion <string>] [<CommonParameters>]
+
+Get-MSGRAutopilotImportStatus -Id <string> [-ImportStatus <string>] [-APIVersion <string>] [<CommonParameters>]
+```
+
+## Description
+
+Calls GET /deviceManagement/importedWindowsAutopilotDeviceIdentities through MSGraphRequest and
+returns one status object per import record: SerialNumber, GroupTag, ImportStatus
+(unknown, pending, partial, complete or error), ErrorCode, ErrorName and Id.
+Import records stay until they are removed, so a serial number can have more than one.
+Once an import is complete the device shows up in Get-MSGRAutopilotDevice, usually within a few minutes.
+Requires the DeviceManagementServiceConfig.Read.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET /deviceManagement/importedWindowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-importedwindowsautopilotdeviceidentity-list?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+
+- GET /deviceManagement/importedWindowsAutopilotDeviceIdentities/{id} (-Id) needs the same permissions.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-SerialNumber` | String | No | Value, By property name | `Serial`, `Device Serial Number` | Serial number to check. '*' wildcards are allowed. Accepts pipeline input by property name. |
+| `-Id` | String | Yes | By property name |  | ID of the import record, as returned by Import-MSGRAutopilotDevice. |
+| `-ImportStatus` | String | No |  |  | Only return records with this status. Allowed values: `unknown`, `pending`, `partial`, `complete`, `error`. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Check the import status of one device
+
+```powershell
+Get-MSGRAutopilotImportStatus -SerialNumber 'PF3ABCDE'
+```
+
+### Example 2: List every import that failed, with its error
+
+```powershell
+Get-MSGRAutopilotImportStatus -ImportStatus error
+```
+
+### Example 3: Check the status of every device in a hardware hash CSV
+
+```powershell
+Import-Csv .\hashes.csv | Get-MSGRAutopilotImportStatus
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/get-msgrautopilotprofilestatus -->
+# Get-MSGRAutopilotProfileStatus
+
+Shows whether Windows Autopilot devices have a deployment profile assigned, and can wait until they do.
+
+## Syntax
+
+```powershell
+Get-MSGRAutopilotProfileStatus [-GroupTag <string>] [-NotAssigned] [-IncludeProfileName] [-TimeoutMinutes <int>] [-IntervalSeconds <int>] [<CommonParameters>]
+
+Get-MSGRAutopilotProfileStatus [-SerialNumber] <string> [-NotAssigned] [-Wait] [-TimeoutMinutes <int>] [-IntervalSeconds <int>] [<CommonParameters>]
+
+Get-MSGRAutopilotProfileStatus -Id <string> [-NotAssigned] [-Wait] [-TimeoutMinutes <int>] [-IntervalSeconds <int>] [<CommonParameters>]
+```
+
+## Description
+
+Reads /deviceManagement/windowsAutopilotDeviceIdentities from the Graph beta endpoint, which is the only
+version that reports profile assignment. Returns SerialNumber, GroupTag, ProfileStatus, ProfileAssigned,
+ProfileAssignedDateTime and, for lookups by serial number or ID, ProfileName.
+ProfileStatus is one of: notAssigned, pending, assignedInSync, assignedOutOfSync,
+assignedUnkownSyncState (Microsoft's spelling), failed or unknown. ProfileAssigned is $true for any
+of the assigned* values.
+With -Wait, the command keeps checking every 30 seconds until every device has a profile, the
+assignment fails, or the timeout passes. A device that was only just imported can take a few
+minutes to appear; -Wait treats that as still pending.
+Requires the DeviceManagementServiceConfig.Read.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`GET beta /deviceManagement/windowsAutopilotDeviceIdentities`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-list?view=graph-rest-beta))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.Read.All | DeviceManagementServiceConfig.ReadWrite.All |
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-SerialNumber` | String | Yes | Value, By property name | `Serial`, `Device Serial Number` | Serial number (exact). Accepts pipeline input, including CSVs with a 'Device Serial Number' column and objects from Import-MSGRAutopilotDevice or Get-MSGRAutopilotDevice. |
+| `-Id` | String | Yes |  |  | Autopilot device identity ID. |
+| `-GroupTag` | String | No |  |  | Only return devices with this group tag. '*' wildcards are allowed. |
+| `-NotAssigned` | Switch | No |  |  | Only return devices that do not have a profile yet. |
+| `-IncludeProfileName` | Switch | No |  |  | Look up the assigned profile's name when listing all devices (one extra request per device). Lookups by serial number or ID always include it. |
+| `-Wait` | Switch | No |  |  | Keep checking until every device given has a profile assigned or has failed. |
+| `-TimeoutMinutes` | Int32 | No |  |  | How long -Wait keeps checking. Default 60. |
+| `-IntervalSeconds` | Int32 | No |  |  | How often -Wait checks. Default 30. |
+
+## Examples
+
+### Example 1: Check whether a device has its Autopilot profile
+
+```powershell
+Get-MSGRAutopilotProfileStatus -SerialNumber 'PF3ABCDE'
+```
+
+### Example 2: Wait until a device's profile is assigned
+
+```powershell
+Get-MSGRAutopilotProfileStatus -SerialNumber 'PF3ABCDE' -Wait
+```
+
+### Example 3: Wait for profiles on every device in a hardware hash CSV
+
+```powershell
+Import-Csv .\hashes.csv | Get-MSGRAutopilotProfileStatus -Wait -TimeoutMinutes 90
+```
+
+### Example 4: List devices with a group tag that are still missing a profile
+
+```powershell
+Get-MSGRAutopilotProfileStatus -GroupTag 'Kiosk' -NotAssigned
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/commands/remove-msgrautopilotdevice -->
+# Remove-MSGRAutopilotDevice
+
+Deregisters devices from Windows Autopilot.
+Replacement for Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity.
+
+## Syntax
+
+```powershell
+Remove-MSGRAutopilotDevice -Id <string[]> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+
+Remove-MSGRAutopilotDevice [-SerialNumber] <string[]> [-APIVersion <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## Description
+
+Calls DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id} through MSGraphRequest.
+Devices can be given by serial number, by Autopilot ID, or piped in from Get-MSGRAutopilotDevice.
+This removes the Autopilot registration only. The Intune device and the Entra device object are
+not touched; remove those separately if needed. If Graph refuses because the device is still
+in use (for example still enrolled), the result shows Graph's reason.
+Deregistration is processed in the background, so the device can take a few minutes to disappear
+from Get-MSGRAutopilotDevice.
+Because this cannot be undone (the device would need its hardware hash imported again), it asks
+for confirmation by default. Use -Confirm:$false in scripts, and -WhatIf to preview.
+Returns one result per device: SerialNumber, Id, Status (Removed, NotFound or Failed) and Error.
+Requires the DeviceManagementServiceConfig.ReadWrite.All permission.
+
+## Permissions
+
+Choose the least privileged permission that works for you; use a higher one only if your app needs it for something else. These come from each API's page on Microsoft Learn.
+
+**`DELETE /deviceManagement/windowsAutopilotDeviceIdentities/{id}`** ([Microsoft Learn](https://learn.microsoft.com/graph/api/intune-enrollment-windowsautopilotdeviceidentity-delete?view=graph-rest-1.0))
+
+| Permission type | Least privileged permissions | Higher privileged permissions |
+| --- | --- | --- |
+| Delegated (work or school account) | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+| Delegated (personal Microsoft account) | Not supported. | Not supported. |
+| Application | DeviceManagementServiceConfig.ReadWrite.All | Not available. |
+
+- Lookups by serial number are covered by the same permission.
+
+## Parameters
+
+| Parameter | Type | Required | Pipeline | Aliases | Description |
+| --- | --- | --- | --- | --- | --- |
+| `-SerialNumber` | String[] | Yes | By property name | `Serial`, `Device Serial Number` | Serial number (exact) of each device to deregister. Accepts pipeline input by property name, including CSVs with a 'Device Serial Number' column. |
+| `-Id` | String[] | Yes | By property name |  | Autopilot device identity ID. Accepts pipeline input by property name, so objects from Get-MSGRAutopilotDevice can be piped in. |
+| `-APIVersion` | String | No |  |  | v1.0 (default) or Beta. Allowed values: `v1.0`, `Beta`. |
+
+## Examples
+
+### Example 1: Deregister one device by serial number, after confirming
+
+```powershell
+Remove-MSGRAutopilotDevice -SerialNumber 'PF3ABCDE'
+```
+
+### Example 2: Show which devices with a group tag would be deregistered, without removing them
+
+```powershell
+Get-MSGRAutopilotDevice -GroupTag 'Retired' | Remove-MSGRAutopilotDevice -WhatIf
+```
+
+### Example 3: Deregister every serial in a CSV without prompting
+
+```powershell
+Import-Csv .\retired.csv | Remove-MSGRAutopilotDevice -Confirm:$false
+```
+
+<!-- https://andyval.github.io/MSGraphRestAPI/contributing -->
+# Adding a command
+
+1. Create `Get-MSGR<Thing>.ps1` in the right folder under `MSGraphRestAPI/Public` (Users, Groups, Devices or Intune).
+2. Write comment-based help (`.SYNOPSIS`, `.DESCRIPTION`, `.PARAMETER`, `.EXAMPLE`). The docs page is built from it.
+   For each `.EXAMPLE`, put the command on the first line, a blank line, then a short title. The title
+   becomes the example's heading and its entry in the page contents:
+
+   ```powershell
+   .EXAMPLE
+       Get-MSGRGroup -Search 'autopilot'
+
+       Find groups whose names contain a word.
+   ```
+
+3. Build the request with the shared helper:
+
+   ```powershell
+   Invoke-MSGRGetRequest -Resource 'deviceManagement/deviceCompliancePolicies' -Query @{ '$filter' = $Filter; '$select' = $Property }
+   ```
+
+4. Add the function name to `FunctionsToExport` in `MSGraphRestAPI.psd1`.
+5. Regenerate the command pages and commit them:
+
+   ```powershell
+   ./tools/Build-Docs.ps1
+   ```

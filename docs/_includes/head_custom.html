@@ -1,0 +1,78 @@
+{%- comment -%}
+  Adds "Copy as Markdown", "View as Markdown" and "Open in Claude" to the top of every page.
+  The Markdown comes from this page's source file in the repository (main branch, the branch Pages builds from).
+{%- endcomment -%}
+{%- assign source_url = "https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/" | append: page.path -%}
+<style>
+  .llm-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .llm-actions .btn { font-size: .8rem; padding: .25rem .6rem; }
+</style>
+<script>
+  (function () {
+    var sourceUrl = {{ source_url | jsonify }};
+    var pageUrl = {{ page.url | absolute_url | jsonify }};
+    var llmsUrl = {{ "/llms-full.txt" | absolute_url | jsonify }};
+
+    // Front matter and kramdown attribute lines ({: .class }) mean nothing to an LLM, so they are dropped.
+    function clean(markdown) {
+      return markdown
+        .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
+        .replace(/^\{:.*\}\s*$/gm, '')
+        .replace(/\{:[^}]*\}/g, '')
+        .replace(/<details[\s\S]*?<\/details>\s*/g, '')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim() + '\n\nSource: ' + pageUrl + '\n';
+    }
+
+    function button(label, title) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn';
+      b.textContent = label;
+      b.title = title;
+      return b;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var main = document.querySelector('#main-content');
+      if (!main || !sourceUrl.match(/\.md$/)) { return; }
+
+      var bar = document.createElement('div');
+      bar.className = 'llm-actions';
+
+      var copy = button('Copy as Markdown', 'Copy this page as Markdown, ready to paste into an AI assistant');
+      copy.addEventListener('click', function () {
+        copy.disabled = true;
+        fetch(sourceUrl)
+          .then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); })
+          .then(function (text) { return navigator.clipboard.writeText(clean(text)); })
+          .then(function () { copy.textContent = 'Copied'; })
+          .catch(function () { copy.textContent = 'Copy failed'; })
+          .then(function () {
+            setTimeout(function () { copy.textContent = 'Copy as Markdown'; copy.disabled = false; }, 2000);
+          });
+      });
+
+      var view = document.createElement('a');
+      view.className = 'btn';
+      view.href = sourceUrl;
+      view.textContent = 'View as Markdown';
+      view.title = 'Open the raw Markdown for this page';
+
+      var claude = document.createElement('a');
+      claude.className = 'btn';
+      claude.target = '_blank';
+      claude.rel = 'noopener';
+      claude.textContent = 'Open in Claude';
+      claude.title = 'Start a Claude chat about this page';
+      claude.href = 'https://claude.ai/new?q=' + encodeURIComponent(
+        'Read ' + sourceUrl + ' (documentation for the MSGraphRestAPI PowerShell module; the full docs are at ' +
+        llmsUrl + ') so I can ask questions about it.');
+
+      bar.appendChild(copy);
+      bar.appendChild(view);
+      bar.appendChild(claude);
+      main.insertBefore(bar, main.firstChild);
+    });
+  })();
+</script>

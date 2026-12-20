@@ -184,4 +184,44 @@ foreach ($Command in $Commands) {
     }
 }
 [System.IO.File]::WriteAllText((Join-Path -Path $OutputPath -ChildPath '../permissions.md'), (($Summary -join "`n") + "`n"))
+# llms.txt (an index for AI tools, see https://llmstxt.org) and llms-full.txt (every page in one file).
+# Neither has front matter, so Jekyll copies them to the site as they are.
+$DocsRoot = (Resolve-Path -Path (Join-Path -Path $OutputPath -ChildPath '..')).Path
+$SiteUrl = 'https://andyval.github.io/MSGraphRestAPI'
+$RawUrl = 'https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs'
+$Pages = @('index.md', 'getting-started.md', 'permissions.md') + @($Commands | ForEach-Object { "commands/$($_.Name.ToLowerInvariant()).md" }) + @('contributing.md')
+$Index = New-Object -TypeName 'System.Collections.Generic.List[string]'
+$Index.Add('# MSGraphRestAPI')
+$Index.Add('')
+$Index.Add('> PowerShell module with common Microsoft Graph commands for Entra ID users, groups and devices, Intune devices and Windows Autopilot, built on plain REST calls through MSGraphRequest instead of the Microsoft.Graph SDK. Commands use the MSGR prefix, e.g. Get-MSGRUser.')
+$Index.Add('')
+$Index.Add("All pages in one file: $SiteUrl/llms-full.txt")
+$Full = New-Object -TypeName 'System.Collections.Generic.List[string]'
+$GuideSummary = @{
+    'index.md'           = 'What the module is, the command list and a quick example.'
+    'getting-started.md' = 'Installing, connecting with Connect-MSGraphRequest, and behaviour shared by every command.'
+    'permissions.md'     = 'The least privileged Graph permission for every command.'
+    'contributing.md'    = 'Running the Pester tests, rebuilding the docs and releasing a new version.'
+}
+$Section = $null
+foreach ($Page in $Pages) {
+    $Text = [System.IO.File]::ReadAllText((Join-Path -Path $DocsRoot -ChildPath $Page))
+    $Title = if ($Text -match '(?m)^title:\s*(.+)$') { $Matches[1].Trim() } else { $Page }
+    $Body = $Text -replace '(?s)\A---\r?\n.*?\r?\n---\r?\n', ''
+    $Body = $Body -replace '(?m)^\{:.*\}\s*$', '' -replace '\{:[^}]*\}', ''
+    $Body = $Body -replace '(?s)<details.*?</details>\s*', ''
+    $Body = ($Body -replace '(\r?\n){3,}', "`n`n").Trim()
+    $Group = if ($Page -like 'commands/*') { 'Commands' } elseif ($Page -eq 'contributing.md') { 'Optional' } else { 'Guides' }
+    if ($Group -ne $Section) { $Index.Add(''); $Index.Add("## $Group"); $Index.Add(''); $Section = $Group }
+    $Summary = if ($Page -like 'commands/*') {
+        ((Get-Help -Name $Title).Synopsis -replace '\s+', ' ').Trim()
+    } else { $GuideSummary[$Page] }
+    $Index.Add(('- [{0}]({1}/{2}): {3}' -f $Title, $RawUrl, $Page, $Summary))
+    $Full.Add("<!-- $SiteUrl/$($Page -replace '\.md$', '' -replace '^index$', '') -->")
+    $Full.Add($Body)
+    $Full.Add('')
+}
+[System.IO.File]::WriteAllText((Join-Path -Path $DocsRoot -ChildPath 'llms.txt'), (($Index -join "`n") + "`n"))
+[System.IO.File]::WriteAllText((Join-Path -Path $DocsRoot -ChildPath 'llms-full.txt'), (($Full -join "`n").TrimEnd() + "`n"))
+
 "Generated $($NavOrder - 1) command pages in $OutputPath"

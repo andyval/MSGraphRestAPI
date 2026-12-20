@@ -1,0 +1,35 @@
+# MSGraphRestAPI
+
+> PowerShell module with common Microsoft Graph commands for Entra ID users, groups and devices, Intune devices and Windows Autopilot, built on plain REST calls through MSGraphRequest instead of the Microsoft.Graph SDK. Commands use the MSGR prefix, e.g. Get-MSGRUser.
+
+All pages in one file: https://andyval.github.io/MSGraphRestAPI/llms-full.txt
+
+## Guides
+
+- [Home](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/index.md): What the module is, the command list and a quick example.
+- [Getting started](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/getting-started.md): Installing, connecting with Connect-MSGraphRequest, and behaviour shared by every command.
+- [Permissions](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/permissions.md): The least privileged Graph permission for every command.
+
+## Commands
+
+- [Get-MSGRUser](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgruser.md): Gets Entra ID (Azure AD) users. Replacement for Get-MgUser.
+- [New-MSGRUser](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/new-msgruser.md): Creates Entra ID (Azure AD) users. Replacement for New-MgUser.
+- [Set-MSGRUser](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/set-msgruser.md): Updates Entra ID (Azure AD) users: properties, enabled state, password, and sign-in sessions. Replacement for Update-MgUser.
+- [Remove-MSGRUser](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/remove-msgruser.md): Deletes Entra ID (Azure AD) users. Replacement for Remove-MgUser.
+- [Get-MSGRGroup](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrgroup.md): Gets Entra ID (Azure AD) groups, by ID or by name. Replacement for Get-MgGroup.
+- [Get-MSGRGroupMember](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrgroupmember.md): Gets the members of an Entra ID group. Replacement for Get-MgGroupMember.
+- [Add-MSGRGroupMember](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/add-msgrgroupmember.md): Adds users, devices, groups or service principals to an Entra ID group. Replacement for New-MgGroupMember.
+- [Remove-MSGRGroupMember](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/remove-msgrgroupmember.md): Removes users, devices, groups or service principals from an Entra ID group. Replacement for Remove-MgGroupMemberByRef.
+- [Get-MSGREntraDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrentradevice.md): Gets Entra ID (Azure AD) device objects. Replacement for Get-MgDevice.
+- [Remove-MSGREntraDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/remove-msgrentradevice.md): Deletes device objects from Entra ID. Replacement for Remove-MgDevice.
+- [Get-MSGRIntuneDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrintunedevice.md): Gets Intune managed devices. Replacement for Get-MgDeviceManagementManagedDevice.
+- [Remove-MSGRIntuneDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/remove-msgrintunedevice.md): Deletes devices from Intune. Replacement for Remove-MgDeviceManagementManagedDevice.
+- [Get-MSGRAutopilotDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrautopilotdevice.md): Gets Windows Autopilot device identities. Replacement for Get-MgDeviceManagementWindowsAutopilotDeviceIdentity.
+- [Import-MSGRAutopilotDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/import-msgrautopilotdevice.md): Imports a device into Windows Autopilot from its serial number and hardware hash.
+- [Get-MSGRAutopilotImportStatus](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrautopilotimportstatus.md): Gets the import status of Windows Autopilot devices uploaded with Import-MSGRAutopilotDevice.
+- [Get-MSGRAutopilotProfileStatus](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/get-msgrautopilotprofilestatus.md): Shows whether Windows Autopilot devices have a deployment profile assigned, and can wait until they do.
+- [Remove-MSGRAutopilotDevice](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/commands/remove-msgrautopilotdevice.md): Deregisters devices from Windows Autopilot. Replacement for Remove-MgDeviceManagementWindowsAutopilotDeviceIdentity.
+
+## Optional
+
+- [Adding a command](https://raw.githubusercontent.com/andyval/MSGraphRestAPI/main/docs/contributing.md): Running the Pester tests, rebuilding the docs and releasing a new version.
